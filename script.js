@@ -72,14 +72,19 @@ function bestRecords() {
   });
   return [...best.values()].sort((a, b) => ratingFor(b) - ratingFor(a));
 }
-function currentRating() {
-  const top = bestRecords().slice(0, 10);
+function currentRating(difficulty = null) {
+  const top = bestRecords().filter(record => ['MASTER', 'APPEND'].includes(record.difficulty) &&
+    (difficulty === null || record.difficulty === difficulty)).slice(0, 10);
   return top.length ? top.reduce((sum, record) => sum + ratingFor(record), 0) / top.length : null;
 }
 
 function renderSummary() {
   const rating = currentRating();
   $('#rating-value').textContent = rating === null ? '—' : rating.toFixed(2);
+  for (const difficulty of ['MASTER', 'APPEND']) {
+    const value = currentRating(difficulty);
+    $(`#rating-${difficulty.toLowerCase()}`).textContent = value === null ? '—' : value.toFixed(2);
+  }
   $('#song-count').innerHTML = `${records.length}<span>곡</span>`;
   $('#record-heading-count').textContent = records.length;
   $('#rated-count').innerHTML = `${bestRecords().length}<span>개</span>`;
