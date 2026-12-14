@@ -103,9 +103,10 @@ html[data-theme="dark"] .catalog-add{background:#25433f;color:#7ce1d1}
 .rating-star:hover{background:#ffffff2b;transform:scale(1.12)}
 .rating-star:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .rating-star.selected{color:transparent}
-.rating-star-cursor{position:absolute;z-index:2;top:3px;left:3px;display:grid;place-items:center;width:calc((100% - 6px)/3);height:calc(100% - 6px);pointer-events:none;border-radius:10px;background:#ffffff2c;color:#dbfff5;font-size:23px;text-shadow:0 0 7px #a9fff0,0 0 18px #8af4e2;box-shadow:0 0 12px #b8fff880;transform:translateX(calc(var(--active-index)*100%));transition:transform .48s cubic-bezier(.22,1,.36,1),background .35s,color .35s,box-shadow .35s}
+.rating-star-cursor{position:absolute;z-index:2;top:4px;left:4px;display:grid;place-items:center;width:calc((100% - 8px)/3);height:calc(100% - 8px);pointer-events:none;border-radius:10px;background:#8d531c99;color:#ffe18c;font-size:23px;text-shadow:0 0 7px #ffca64,0 0 17px #ffbd45;box-shadow:0 0 13px #ffc35eaa;transform:translateX(calc(var(--active-index)*100%));transition:transform .48s cubic-bezier(.22,1,.36,1),background .35s,color .35s,box-shadow .35s}
 .rating-stars[data-rating-mode="MASTER"] .rating-star-cursor{background:#b994ff4d;color:#ebd5ff;text-shadow:0 0 8px #d7a6ff,0 0 19px #aa6dff;box-shadow:0 0 17px #b47bffb3}
-.rating-stars[data-rating-mode="APPEND"] .rating-star-cursor{background:linear-gradient(135deg,#f9d2e89c,#ddd4ff9c,#c8e8ff9c,#d5f6e69c,#fff0d39c);color:#fff;text-shadow:0 0 7px #f8d7f5,0 0 13px #d6eeff;box-shadow:0 0 14px #e8d7ffb3,0 0 22px #d5f7e8a6}
+.rating-stars[data-rating-mode="APPEND"] .rating-star-cursor{background:#204a70cc;text-shadow:none;box-shadow:0 0 13px #ff9dcb,0 0 21px #9cbdff}
+.rating-stars[data-rating-mode="APPEND"] .rating-star-cursor span{background:linear-gradient(135deg,#ff76a8 8%,#ffcf66 28%,#89ed8f 48%,#6ecaff 69%,#d595ff 90%);background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 4px #ffffffa6)}
 @media(prefers-reduced-motion:reduce){.rating-star,.rating-star-cursor{transition:none}}
 .auth-panel{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px;padding:17px 20px;border:1px solid #d7eee9;border-radius:13px;background:#eefaf7}
 [hidden]{display:none!important}
