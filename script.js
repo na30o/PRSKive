@@ -98,19 +98,23 @@ function bestRecords() {
 }
 function currentRating(difficulty = null) {
   const top = bestRecords().filter(record => difficulty === null || record.difficulty === difficulty).slice(0, 30);
-  return top.length ? top.reduce((sum, record) => sum + ratingFor(record), 0) / top.length : null;
+  return top.length === 30 ? top.reduce((sum, record) => sum + ratingFor(record), 0) / 30 : null;
 }
 
 function renderSummary() {
+  const best = bestRecords();
   const rating = currentRating();
   $('#rating-value').textContent = rating === null ? '—' : rating.toFixed(2);
+  $('#rating-progress-label').textContent = rating === null ? `기록 ${Math.min(best.length, 30)}/30개 · 30개를 채우면 표시` : '30/30개 채보 완료';
   for (const difficulty of ['MASTER', 'APPEND']) {
     const value = currentRating(difficulty);
     $(`#rating-${difficulty.toLowerCase()}`).textContent = value === null ? '—' : value.toFixed(2);
+    const count = best.filter(record => record.difficulty === difficulty).length;
+    $(`#rating-${difficulty.toLowerCase()}-progress`).textContent = value === null ? `${Math.min(count, 30)}/30개 채보` : '30/30개 채보 완료';
   }
   $('#song-count').innerHTML = `${records.length}<span>곡</span>`;
   $('#record-heading-count').textContent = records.length;
-  $('#rated-count').innerHTML = `${bestRecords().length}<span>개</span>`;
+  $('#rated-count').innerHTML = `${best.length}<span>개</span>`;
 }
 
 function createElement(tag, className, textValue) {
