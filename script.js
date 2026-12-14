@@ -183,16 +183,20 @@ function renderTopRecords() {
 function renderDifficultyChart() {
   const container = $('#difficulty-chart');
   container.replaceChildren();
-  const counts = DIFFICULTIES.map(name => records.filter(r => r.difficulty === name).length);
-  const max = Math.max(...counts, 1);
+  const chartTitles = DIFFICULTIES.map(name => new Set(catalogCharts.filter(chart => chart.difficulty === name)
+    .map(chart => chart.title.trim().toLocaleLowerCase())));
+  const counts = DIFFICULTIES.map((name, index) => new Set(records.filter(record => record.difficulty === name &&
+    chartTitles[index].has(record.title.trim().toLocaleLowerCase()))
+    .map(record => record.title.trim().toLocaleLowerCase())).size);
   DIFFICULTIES.forEach((name, index) => {
     const row = createElement('div', 'difficulty-row');
     const bar = createElement('div', 'bar');
     const fill = createElement('span');
-    fill.style.width = `${counts[index] / max * 100}%`;
+    fill.style.width = `${chartTitles[index].size ? counts[index] / chartTitles[index].size * 100 : 0}%`;
     fill.style.background = COLORS[index];
     bar.append(fill);
-    row.append(createElement('span', '', name), bar, createElement('b', '', String(counts[index])));
+    row.append(createElement('span', '', name), bar,
+      createElement('b', '', catalogCharts.length ? `${counts[index]} / ${chartTitles[index].size}` : '… / …'));
     container.append(row);
   });
 }
@@ -322,6 +326,7 @@ async function loadCatalog() {
         [{ id: chart.id, title: music.title, difficulty, level: chart.playLevel, notes: chart.totalNoteCount }] : [];
     });
     if (!catalogCharts.length) throw new Error('표시할 채보가 없습니다');
+    renderDifficultyChart();
     if ($('#record-dialog').open) { updateRecordLevels(); updateRecordSongs(); }
     updateCatalogLevels();
     renderCatalog();
