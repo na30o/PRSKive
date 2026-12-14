@@ -167,6 +167,7 @@ function makeAlbum(index, song) {
     item.title === song?.title && item.difficulty === song?.difficulty);
   if (chart?.jacket && /^jacket_[a-z0-9_]+$/.test(chart.jacket)) {
     const image = createElement('img');
+    image.referrerPolicy = 'no-referrer';
     image.src = `https://storage.sekai.best/sekai-jp-assets/music/jacket/${chart.jacket}/${chart.jacket}.webp`;
     image.alt = '';
     image.loading = 'lazy';
