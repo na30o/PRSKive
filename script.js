@@ -160,14 +160,17 @@ function makeAlbum(index) {
 function renderTopRecords() {
   const container = $('#top-records');
   container.replaceChildren();
-  const top = bestRecords().slice(0, 4);
+  const top = bestRecords().slice(0, 5);
   if (!top.length) {
     container.append(createElement('div', 'empty-state', '곡 레벨과 판정을 기록하면 상위 곡이 여기에 나타납니다.'));
     return;
   }
   top.forEach((record, index) => {
     const row = createElement('div', 'top-record-item');
-    row.append(createElement('span', 'rank', String(index + 1)), makeAlbum(index));
+    const rank = createElement('span', `rank ${index < 3 ? 'rank-medal' : ''}`, ['🥇', '🥈', '🥉'][index] || String(index + 1));
+    rank.setAttribute('aria-label', `${index + 1}위`);
+    rank.title = `${index + 1}위`;
+    row.append(rank, makeAlbum(index));
     const title = createElement('div', 'record-title');
     title.append(createElement('strong', '', record.title), createElement('small', '', `${record.difficulty} · Lv.${record.level}`));
     const value = createElement('span', 'top-score', ratingFor(record).toFixed(2));
