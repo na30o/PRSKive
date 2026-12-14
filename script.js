@@ -1,6 +1,12 @@
 const STORAGE_KEY = 'sekai-note-records-v1';
 const THEME_KEY = 'prskive-theme';
 const DIFFICULTIES = ['EASY', 'NORMAL', 'HARD', 'EXPERT', 'MASTER', 'APPEND'];
+const UNAVAILABLE_APPEND_TITLES = new Set([
+  '初音ミクの激唱',
+  'プロセカULTIMATE楽曲メドレー',
+  '周年記念高難易度書き下ろし楽曲メドレー'
+]);
+const isUnavailableChart = (title, difficulty) => difficulty === 'APPEND' && UNAVAILABLE_APPEND_TITLES.has(title);
 const COLORS = ['#65cfbf', '#80c9e4', '#f3c17b', '#a99aea', '#ed9fbf', '#7b8bbd'];
 const $ = (selector) => document.querySelector(selector);
 const numberFormat = new Intl.NumberFormat('ko-KR');
@@ -102,6 +108,7 @@ function isAllPerfect(record) {
 function bestRecords() {
   const best = new Map();
   records.forEach(record => {
+    if (isUnavailableChart(record.title, record.difficulty)) return;
     const rating = ratingFor(record);
     if (rating === null) return;
     const key = `${record.title.trim().toLocaleLowerCase()}\u0000${record.difficulty}`;
@@ -226,7 +233,7 @@ function renderRecords() {
     info.append(createElement('strong', '', record.title), createElement('p', '', record.note || '남긴 메모가 없어요.'));
     const score = createElement('div', 'record-score');
     const rating = ratingFor(record);
-    score.append(createElement('strong', '', rating === null ? '판정 미입력' : `레이팅 ${rating.toFixed(2)}`));
+    score.append(createElement('strong', '', isUnavailableChart(record.title, record.difficulty) ? '집계 제외' : rating === null ? '판정 미입력' : `레이팅 ${rating.toFixed(2)}`));
     if (isAllPerfect(record)) score.append(createElement('span', 'ap-badge', 'AP!'));
     const actions = createElement('div', 'record-actions');
     const edit = createElement('button', 'icon-button', '✎'); edit.type = 'button'; edit.title = '기록 수정'; edit.setAttribute('aria-label', `${record.title} 수정`);
@@ -307,7 +314,7 @@ async function loadCatalog() {
     catalogCharts = difficulties.flatMap(chart => {
       const music = musicById.get(chart.musicId);
       const difficulty = String(chart.musicDifficulty).toUpperCase();
-      return music && DIFFICULTIES.includes(difficulty) && Number.isInteger(chart.playLevel) &&
+      return music && DIFFICULTIES.includes(difficulty) && !isUnavailableChart(music.title, difficulty) && Number.isInteger(chart.playLevel) &&
         Number.isInteger(chart.totalNoteCount) && chart.totalNoteCount > 0 ?
         [{ id: chart.id, title: music.title, difficulty, level: chart.playLevel, notes: chart.totalNoteCount }] : [];
     });
