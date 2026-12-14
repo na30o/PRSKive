@@ -13,11 +13,11 @@
         document.documentElement.dataset.theme = 'light';
       }
     </script>
-    <link rel="stylesheet" href="./styles.css?v=rating-split-1" />
+    <link rel="stylesheet" href="./styles.css?v=rating-switch-1" />
     <script src="./supabase-config.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="./auth.js" defer></script>
-    <script src="./script.js?v=rating-complete-1" defer></script>
+    <script src="./script.js?v=rating-switch-1" defer></script>
   </head>
   <body>
     <div class="app-shell">
@@ -61,14 +61,13 @@
           </section>
 
           <section class="overview-grid" aria-label="레이팅 요약">
-            <article class="rating-card">
-              <div class="card-head"><span>통합 레이팅 · 모든 난이도</span><span class="mini-stars">✧ ✦ ✧</span></div>
+            <article class="rating-card" aria-live="polite">
+              <div class="card-head"><span id="rating-mode-label">통합 레이팅 · 모든 난이도</span><button class="mini-stars rating-switch" id="rating-switch" type="button" aria-label="MASTER 레이팅 보기" title="레이팅 전환">✧ ✦ ✧</button></div>
               <div class="rating-main"><strong id="rating-value">—</strong><span class="rating-unit">PRSKive</span></div>
-              <p>모든 난이도의 최고 기록 중 상위 30개 채보 평균</p>
+              <p id="rating-mode-description">모든 난이도의 최고 기록 중 상위 30개 채보 평균</p>
               <div class="rating-foot"><span id="rating-progress-label">기록 0/30개 · 30개를 채우면 표시</span><a href="#rating-guide">계산 기준 보기 ↗</a></div>
               <div class="rating-deco deco-one"></div><div class="rating-deco deco-two"></div>
             </article>
-            <div class="mode-ratings" aria-label="난이도별 레이팅"><article><span>MASTER 레이팅</span><strong id="rating-master">—</strong><small id="rating-master-progress">0/30개 채보</small></article><article><span>APPEND 레이팅</span><strong id="rating-append">—</strong><small id="rating-append-progress">0/30개 채보</small></article></div>
             <div class="stat-stack">
               <article class="stat-card"><div class="stat-icon mint">♫</div><div><span>기록한 곡</span><strong id="song-count">0<span>곡</span></strong></div><span class="stat-arrow">↗</span></article>
               <article class="stat-card"><div class="stat-icon violet">✦</div><div><span>레이팅 반영 채보</span><strong id="rated-count">0<span>개</span></strong></div><span class="stat-arrow">↗</span></article>
