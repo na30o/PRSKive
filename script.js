@@ -15,6 +15,14 @@ let records = [];
 let currentUser = null;
 let authVersion = 0;
 const RATING_MODES = [null, 'MASTER', 'APPEND'];
+const RATING_TIERS = [
+  { id: 'gold', name: '골드', ratio: 0 },
+  { id: 'platinum', name: '플래티넘', ratio: 0.8 },
+  { id: 'diamond', name: '다이아몬드', ratio: 0.88 },
+  { id: 'master', name: '마스터', ratio: 0.94 },
+  { id: 'grandmaster', name: '그랜드마스터', ratio: 0.98 },
+  { id: 'prism', name: '프리즘', ratio: 0.99 }
+];
 let ratingModeIndex = 0;
 const RECORDS_PER_PAGE = 5;
 let recordPage = 1;
@@ -154,6 +162,101 @@ function currentRating(difficulty = null) {
   return top.length === 30 ? top.reduce((sum, record) => sum + ratingFor(record), 0) / 30 : null;
 }
 
+function theoreticalRating(mode) {
+  const uniqueCharts = new Map();
+  catalogCharts.filter(chart => mode === null || chart.difficulty === mode).forEach(chart => {
+    const key = recordKey(chart);
+    if (!uniqueCharts.has(key) || chart.level > uniqueCharts.get(key)) uniqueCharts.set(key, chart.level);
+  });
+  const topLevels = [...uniqueCharts.values()].sort((a, b) => b - a).slice(0, 30);
+  return topLevels.length === 30 ? topLevels.reduce((sum, level) => sum + level, 0) / 30 + 0.5 : null;
+}
+
+function ratingCandidates(mode, target, top) {
+  const topByKey = new Map(top.map(record => [recordKey(record), record]));
+  const existingByKey = new Map(bestRecords().map(record => [recordKey(record), record]));
+  const total = top.reduce((sum, record) => sum + ratingFor(record), 0);
+  const lowest = ratingFor(top[29]);
+  const uniqueCharts = new Map();
+  catalogCharts.filter(chart => mode === null || chart.difficulty === mode).forEach(chart => {
+    const key = recordKey(chart);
+    if (!uniqueCharts.has(key) || chart.level > uniqueCharts.get(key).level) uniqueCharts.set(key, chart);
+  });
+  return [...uniqueCharts.values()].map(chart => {
+    const key = recordKey(chart);
+    const current = topByKey.get(key);
+    const existing = existingByKey.get(key);
+    const replaced = current ? ratingFor(current) : lowest;
+    const required = target * 30 - (total - replaced);
+    const maximum = chart.level + 0.5;
+    const gain = Math.max(0, (maximum - replaced) / 30);
+    if (maximum <= (existing ? ratingFor(existing) : -Infinity) + 1e-9 || gain <= 1e-9) return null;
+    const canReach = maximum + 1e-9 >= required;
+    const apNeeded = required > chart.level - 1e-9;
+    const greatLimit = apNeeded ? 0 : Math.min(chart.notes,
+      Math.max(0, Math.floor(chart.notes * (1 - Math.sqrt(Math.max(0, required) / chart.level)) / 0.3 + 1e-9)));
+    return { chart, existing: Boolean(existing), canReach, apNeeded: apNeeded || greatLimit === 0, greatLimit, gain };
+  }).filter(Boolean);
+}
+
+function renderRatingTier(mode, rating, modeRecords) {
+  const card = $('.rating-card');
+  const tierLabel = $('#rating-tier-label');
+  const panel = $('#rating-next-panel');
+  const theory = theoreticalRating(mode);
+  if (rating === null || theory === null) {
+    delete card.dataset.tier;
+    tierLabel.hidden = true;
+    panel.hidden = true;
+    return;
+  }
+  const ratio = rating / theory;
+  const tierIndex = RATING_TIERS.reduce((index, tier, current) => ratio + 1e-10 >= tier.ratio ? current : index, 0);
+  const tier = RATING_TIERS[tierIndex];
+  card.dataset.tier = tier.id;
+  tierLabel.textContent = tier.name;
+  tierLabel.hidden = false;
+  panel.hidden = false;
+  const list = $('#rating-next-list');
+  list.replaceChildren();
+  $('#rating-next-note').hidden = tierIndex === RATING_TIERS.length - 1;
+  if (tierIndex === RATING_TIERS.length - 1) {
+    $('#rating-next-title').textContent = '최고 등급 프리즘 달성';
+    $('#rating-next-gap').textContent = '99% 이상';
+    $('#rating-next-detail').textContent = `현재 레이팅 ${rating.toFixed(2)} · 이론치 ${theory.toFixed(2)}`;
+    return;
+  }
+  const next = RATING_TIERS[tierIndex + 1];
+  const target = theory * next.ratio;
+  const gap = Math.max(0.01, Math.ceil((target - rating - 1e-10) * 100) / 100);
+  $('#rating-next-title').textContent = `다음 등급 · ${next.name}`;
+  $('#rating-next-gap').textContent = `+${gap.toFixed(2)}`;
+  const displayedTarget = Math.ceil((target - 1e-10) * 100) / 100;
+  $('#rating-next-detail').textContent = `현재 ${rating.toFixed(2)} → 목표 ${displayedTarget.toFixed(2)} (${Math.round(next.ratio * 100)}%) · 이론치 ${theory.toFixed(2)}`;
+  const top = modeRecords.slice(0, 30);
+  const candidates = ratingCandidates(mode, target, top);
+  const single = candidates.filter(candidate => candidate.canReach).sort((a, b) =>
+    Number(b.existing) - Number(a.existing) || Number(a.apNeeded) - Number(b.apNeeded) ||
+    b.greatLimit - a.greatLimit || b.gain - a.gain);
+  const options = single.length ? single : candidates.sort((a, b) => b.gain - a.gain);
+  const seenTitles = new Set();
+  options.forEach(candidate => {
+    if (list.children.length >= 3 || seenTitles.has(candidate.chart.title)) return;
+    seenTitles.add(candidate.chart.title);
+    const item = createElement('div', 'rating-next-item');
+    item.append(makeAlbum(list.children.length, candidate.chart));
+    const info = createElement('div', 'rating-next-song');
+    info.append(createElement('strong', '', candidate.chart.title),
+      createElement('span', '', `${candidate.chart.difficulty} · Lv.${candidate.chart.level} · ${candidate.existing ? '기존 기록 개선' : '새 채보 기록'}`));
+    const requirement = single.length
+      ? candidate.apNeeded ? 'AP 필요' : `GREAT ${numberFormat.format(candidate.greatLimit)}개 이하`
+      : `AP 시 +${candidate.gain.toFixed(2)}`;
+    item.append(info, createElement('b', '', requirement));
+    list.append(item);
+  });
+  if (!single.length) $('#rating-next-detail').textContent += ' · 한 곡만으로는 어려워 여러 곡을 개선해야 합니다.';
+}
+
 function renderSummary() {
   const best = bestRecords();
   const mode = RATING_MODES[ratingModeIndex];
@@ -164,6 +267,7 @@ function renderSummary() {
   $('#rating-mode-description').textContent = `${mode === null ? '모든 난이도' : mode}의 최고 기록 중 상위 30개 채보 평균`;
   $('#rating-value').textContent = rating === null ? '—' : rating.toFixed(2);
   $('#rating-progress-label').textContent = rating === null ? `기록 ${Math.min(modeRecords.length, 30)}/30개 · 30개를 채우면 표시` : '30/30개 채보 완료';
+  renderRatingTier(mode, rating, modeRecords);
   const ratingSwitch = $('#rating-switch');
   ratingSwitch.style.setProperty('--active-index', ratingModeIndex);
   ratingSwitch.dataset.ratingMode = mode || 'ALL';
@@ -408,6 +512,7 @@ async function loadCatalog() {
     if ($('#record-dialog').open) { updateRecordLevels(); updateRecordSongs(); }
     updateCatalogLevels();
     renderCatalog();
+    renderSummary();
   } catch (error) {
     console.warn('일본판 곡 목록을 불러오지 못했습니다.', error);
     $('#catalog-status').textContent = '곡 목록을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침해 주세요.';
