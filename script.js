@@ -70,6 +70,15 @@ async function saveRecord(record) {
   }, { onConflict: 'user_id,id' });
   if (error) throw error;
 }
+async function removeStoredDuplicates(source, userId) {
+  const keepIds = new Set(uniqueRecords(source).map(record => record.id));
+  const duplicateIds = source.filter(record => !keepIds.has(record.id)).map(record => record.id);
+  if (!duplicateIds.length) return source;
+  const { error } = await window.prskiveClient.from('play_records').delete()
+    .in('id', duplicateIds).eq('user_id', userId);
+  if (error) throw error;
+  return source.filter(record => keepIds.has(record.id));
+}
 async function handleAuthState(user) {
   const version = ++authVersion;
   currentUser = user;
@@ -84,7 +93,14 @@ async function handleAuthState(user) {
   const { data, error } = await window.prskiveClient.from('play_records').select('record,created_at').eq('user_id', user.id);
   if (version !== authVersion) return;
   if (error) { $('#auth-panel').hidden = false; $('#auth-message').textContent = `기록을 불러오지 못했습니다: ${error.message}`; return; }
-  records = data.map(row => ({ ...row.record, savedAt: row.record.savedAt || row.created_at })).filter(isRecord);
+  const loaded = data.map(row => ({ ...row.record, savedAt: row.record.savedAt || row.created_at })).filter(isRecord);
+  let cleaned = loaded;
+  try { cleaned = await removeStoredDuplicates(loaded, user.id); }
+  catch (cleanupError) {
+    if (version === authVersion) alert(`중복 기록을 정리하지 못했습니다: ${cleanupError.message}`);
+  }
+  if (version !== authVersion) return;
+  records = cleaned;
   render();
   $('#import-records').hidden = !legacyRecords.length;
 }
@@ -117,9 +133,9 @@ function addAchievementBadge(container, record) {
 function recordKey(record) {
   return `${record.title.trim().toLocaleLowerCase()}\u0000${record.difficulty}`;
 }
-function uniqueRecords() {
+function uniqueRecords(source = records) {
   const unique = new Map();
-  records.forEach(record => {
+  source.forEach(record => {
     const key = recordKey(record);
     const previous = unique.get(key);
     if (!previous || (ratingFor(record) ?? -Infinity) > (ratingFor(previous) ?? -Infinity) ||
@@ -534,8 +550,11 @@ $('#import-records').addEventListener('click', async () => {
   localStorage.removeItem(STORAGE_KEY);
   legacyRecords.length = 0;
   $('#import-records').hidden = true;
-  const { data } = await window.prskiveClient.from('play_records').select('record,created_at').eq('user_id', currentUser.id);
-  records = (data || []).map(row => ({ ...row.record, savedAt: row.record.savedAt || row.created_at })).filter(isRecord);
+  const { data, error: reloadError } = await window.prskiveClient.from('play_records').select('record,created_at').eq('user_id', currentUser.id);
+  if (reloadError) { alert(`기록을 다시 불러오지 못했습니다: ${reloadError.message}`); return; }
+  const loaded = (data || []).map(row => ({ ...row.record, savedAt: row.record.savedAt || row.created_at })).filter(isRecord);
+  try { records = await removeStoredDuplicates(loaded, currentUser.id); }
+  catch (cleanupError) { records = loaded; alert(`중복 기록을 정리하지 못했습니다: ${cleanupError.message}`); }
   render();
 });
 $('#close-dialog').addEventListener('click', () => $('#record-dialog').close());
