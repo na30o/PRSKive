@@ -118,5 +118,16 @@ html[data-theme="dark"] .auth-panel p{color:#acc5c4}
 .overview-grid>.stat-stack{grid-template-columns:repeat(2,minmax(0,1fr))}
 html[data-theme="dark"] .ap-button{border-color:#32645d;background:#25433f;color:#7ce1d1}
 .judgment-grid .field{min-width:0}
+.records-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.record-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.record-controls .filter-label{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.record-controls select{min-width:85px}
+.record-pagination{display:flex;align-items:center;justify-content:center;gap:16px;margin:22px 0 8px;color:#728198;font-size:12px;font-weight:800}
+.record-pagination button{padding:9px 15px;border:1px solid #dce3ed;border-radius:9px;background:#fff;color:#475871;font-size:12px;font-weight:800}
+.record-pagination button:hover:not(:disabled){border-color:#6bcfc2;color:#248f83}
+.record-pagination button:disabled{opacity:.4;cursor:default}
+html[data-theme="dark"] .record-pagination{color:#abb9cd}
+html[data-theme="dark"] .record-pagination button{background:#1b2433;border-color:#303b4e;color:#d7e1f0}
+@media(max-width:620px){.record-controls{width:100%;gap:8px}.record-controls .filter-label{flex:1;min-width:135px}.record-controls select{min-width:0;flex:1}.records-toolbar .search-box{width:100%}}
 @media(max-width:620px){.judgment-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){.catalog-tabs{width:100%}.catalog-filters{flex-wrap:wrap}.catalog-level-filter,.catalog-controls .search-box{width:100%}}

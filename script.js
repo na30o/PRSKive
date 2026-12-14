@@ -10,6 +10,8 @@ let currentUser = null;
 let authVersion = 0;
 const RATING_MODES = [null, 'MASTER', 'APPEND'];
 let ratingModeIndex = 0;
+const RECORDS_PER_PAGE = 10;
+let recordPage = 1;
 let catalogCharts = [];
 let catalogDifficulty = 'MASTER';
 let catalogLevel = null;
@@ -64,10 +66,10 @@ async function handleAuthState(user) {
   $('#auth-user-label').textContent = user?.email || '로그인 필요';
   $('#import-records').hidden = true;
   if (!user) return;
-  const { data, error } = await window.prskiveClient.from('play_records').select('record').eq('user_id', user.id);
+  const { data, error } = await window.prskiveClient.from('play_records').select('record,created_at').eq('user_id', user.id);
   if (version !== authVersion) return;
   if (error) { $('#auth-panel').hidden = false; $('#auth-message').textContent = `기록을 불러오지 못했습니다: ${error.message}`; return; }
-  records = data.map(row => row.record).filter(isRecord);
+  records = data.map(row => ({ ...row.record, savedAt: row.record.savedAt || row.created_at })).filter(isRecord);
   render();
   $('#import-records').hidden = !legacyRecords.length;
 }
@@ -179,18 +181,36 @@ function renderDifficultyChart() {
 function renderRecords() {
   const query = $('#search-input').value.trim().toLocaleLowerCase();
   const difficulty = $('#difficulty-filter').value;
+  const levelFilter = $('#record-level-filter');
+  const availableLevels = [...new Set(records.filter(record => difficulty === 'all' || record.difficulty === difficulty)
+    .map(record => record.level).filter(Number.isInteger))].sort((a, b) => b - a);
+  const selectedLevel = levelFilter.value;
+  levelFilter.replaceChildren(new Option('전체', 'all'), ...availableLevels.map(level => new Option(`Lv.${level}`, String(level))));
+  levelFilter.value = availableLevels.some(level => String(level) === selectedLevel) ? selectedLevel : 'all';
+  const level = levelFilter.value;
   const filtered = records.filter(record => record.title.toLocaleLowerCase().includes(query) &&
-    (difficulty === 'all' || record.difficulty === difficulty));
+    (difficulty === 'all' || record.difficulty === difficulty) && (level === 'all' || record.level === Number(level)));
+  const sort = $('#record-sort').value;
+  const byNewest = (a, b) => (Date.parse(b.savedAt) || 0) - (Date.parse(a.savedAt) || 0);
+  filtered.sort((a, b) => sort === 'level-desc' ? b.level - a.level || byNewest(a, b)
+    : sort === 'level-asc' ? a.level - b.level || byNewest(a, b) : byNewest(a, b));
+  const pageCount = Math.ceil(filtered.length / RECORDS_PER_PAGE);
+  recordPage = Math.min(Math.max(recordPage, 1), Math.max(pageCount, 1));
+  const pagination = $('#record-pagination');
+  pagination.hidden = pageCount <= 1;
+  $('#record-page-status').textContent = `${recordPage} / ${pageCount} 페이지 · ${filtered.length}개`;
+  $('#record-prev').disabled = recordPage === 1;
+  $('#record-next').disabled = recordPage === pageCount;
   const container = $('#records-list');
   container.replaceChildren();
   if (!filtered.length) {
     const empty = createElement('div', 'empty-state');
     empty.append(createElement('strong', '', records.length ? '검색 결과가 없어요' : '아직 기록이 없어요'),
-      createElement('span', '', records.length ? '다른 곡 제목이나 난이도를 선택해 보세요.' : '첫 플레이 기록을 추가해 보세요.'));
+      createElement('span', '', records.length ? '검색어나 필터를 바꿔 보세요.' : '첫 플레이 기록을 추가해 보세요.'));
     container.append(empty);
     return;
   }
-  filtered.forEach((record, index) => {
+  filtered.slice((recordPage - 1) * RECORDS_PER_PAGE, recordPage * RECORDS_PER_PAGE).forEach((record, index) => {
     const card = createElement('article', 'record-card');
     card.append(makeAlbum(index));
     const info = createElement('div', 'record-info');
@@ -372,7 +392,7 @@ async function submitRecord(event) {
   if (error) { $('#form-error').textContent = error; $('#form-error').hidden = false; return; }
   const id = $('#record-id').value;
   const nextRecord = { id: id || crypto.randomUUID(), title, difficulty: $('#song-difficulty').value,
-    level, judgments, note: $('#song-note').value.trim() };
+    level, judgments, note: $('#song-note').value.trim(), savedAt: new Date().toISOString() };
   try { await saveRecord(nextRecord); }
   catch (error) { $('#form-error').textContent = `기록을 저장하지 못했습니다: ${error.message}`; $('#form-error').hidden = false; return; }
   if (id) records = records.map(record => record.id === id ? nextRecord : record);
@@ -392,8 +412,8 @@ $('#import-records').addEventListener('click', async () => {
   localStorage.removeItem(STORAGE_KEY);
   legacyRecords.length = 0;
   $('#import-records').hidden = true;
-  const { data } = await window.prskiveClient.from('play_records').select('record').eq('user_id', currentUser.id);
-  records = (data || []).map(row => row.record).filter(isRecord);
+  const { data } = await window.prskiveClient.from('play_records').select('record,created_at').eq('user_id', currentUser.id);
+  records = (data || []).map(row => ({ ...row.record, savedAt: row.record.savedAt || row.created_at })).filter(isRecord);
   render();
 });
 $('#close-dialog').addEventListener('click', () => $('#record-dialog').close());
@@ -408,8 +428,12 @@ $('#song-title').addEventListener('change', () => {
 });
 $('#fill-ap').addEventListener('click', fillAllPerfect);
 $('#record-form').addEventListener('submit', submitRecord);
-$('#search-input').addEventListener('input', renderRecords);
-$('#difficulty-filter').addEventListener('change', renderRecords);
+$('#search-input').addEventListener('input', () => { recordPage = 1; renderRecords(); });
+$('#difficulty-filter').addEventListener('change', () => { recordPage = 1; renderRecords(); });
+$('#record-level-filter').addEventListener('change', () => { recordPage = 1; renderRecords(); });
+$('#record-sort').addEventListener('change', () => { recordPage = 1; renderRecords(); });
+$('#record-prev').addEventListener('click', () => { recordPage--; renderRecords(); });
+$('#record-next').addEventListener('click', () => { recordPage++; renderRecords(); });
 $('#theme-toggle').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true));
 $('#rating-switch').addEventListener('click', event => {
   const button = event.target.closest('[data-rating-mode]');
