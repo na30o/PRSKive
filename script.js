@@ -1,18 +1,13 @@
 const STORAGE_KEY = 'sekai-note-records-v1';
 const THEME_KEY = 'prskive-theme';
-const DEMO_RECORDS = [
-  { id: 'demo-1', title: '데모 곡 01', difficulty: 'MASTER', level: 30, judgments: { perfect: 890, great: 43, good: 3, bad: 1, miss: 0 }, stars: 5, note: '후반 패턴이 특히 즐거웠던 곡이에요.' },
-  { id: 'demo-2', title: '데모 곡 02', difficulty: 'EXPERT', level: 26, judgments: { perfect: 720, great: 21, good: 0, bad: 0, miss: 0 }, stars: 4, note: '풀 콤보를 달성했어요!' },
-  { id: 'demo-3', title: '데모 곡 03', difficulty: 'HARD', level: 20, judgments: { perfect: 610, great: 0, good: 0, bad: 0, miss: 0 }, stars: 4, note: '올 퍼펙트!' },
-  { id: 'demo-4', title: '데모 곡 04', difficulty: 'MASTER', level: 32, judgments: { perfect: 900, great: 67, good: 10, bad: 4, miss: 8 }, stars: 5, note: '연습할수록 재미있는 곡.' },
-  { id: 'demo-5', title: '데모 곡 05', difficulty: 'NORMAL', level: 12, judgments: { perfect: 310, great: 12, good: 0, bad: 0, miss: 0 }, stars: 3, note: '가볍게 플레이하기 좋아요.' },
-];
 const DIFFICULTIES = ['EASY', 'NORMAL', 'HARD', 'EXPERT', 'MASTER', 'APPEND'];
 const COLORS = ['#65cfbf', '#80c9e4', '#f3c17b', '#a99aea', '#ed9fbf', '#7b8bbd'];
 const $ = (selector) => document.querySelector(selector);
 const numberFormat = new Intl.NumberFormat('ko-KR');
 let records = loadRecords();
 let selectedStars = 0;
+let catalogCharts = [];
+let catalogDifficulty = 'MASTER';
 
 function applyTheme(theme, persist = false) {
   const dark = theme === 'dark';
@@ -38,7 +33,7 @@ function loadRecords() {
       if (Array.isArray(data)) return data.filter(isRecord);
     }
   } catch (error) { console.warn('기록을 불러오지 못했습니다.', error); }
-  return DEMO_RECORDS.map(record => ({ ...record }));
+  return [];
 }
 
 function isRecord(record) {
@@ -169,6 +164,74 @@ function renderRecords() {
 }
 
 function render() { renderSummary(); renderTopRecords(); renderDifficultyChart(); renderRecords(); }
+function renderCatalog() {
+  if (!catalogCharts.length) return;
+  const query = $('#catalog-search').value.trim().toLocaleLowerCase();
+  const charts = catalogCharts.filter(chart => chart.difficulty === catalogDifficulty &&
+    chart.title.toLocaleLowerCase().includes(query));
+  $('#catalog-count').textContent = `${charts.length}개 채보`;
+  $('#catalog-status').textContent = `${catalogDifficulty} · ${charts.length}개 채보`;
+  const container = $('#catalog-list');
+  container.replaceChildren();
+  if (!charts.length) {
+    container.append(createElement('div', 'empty-state', '검색 결과가 없어요.'));
+    return;
+  }
+  const groups = new Map();
+  charts.forEach(chart => {
+    if (!groups.has(chart.level)) groups.set(chart.level, []);
+    groups.get(chart.level).push(chart);
+  });
+  [...groups.keys()].sort((a, b) => b - a).forEach(level => {
+    const section = createElement('section', 'catalog-level');
+    section.append(createElement('h3', '', `Lv.${level} · ${groups.get(level).length}곡`));
+    const grid = createElement('div', 'catalog-grid');
+    groups.get(level).sort((a, b) => a.title.localeCompare(b.title, 'ja')).forEach(chart => {
+      const card = createElement('article', 'catalog-chart');
+      const info = createElement('div', 'catalog-chart-info');
+      info.append(createElement('strong', '', chart.title), createElement('span', '', `${numberFormat.format(chart.notes)} 노트`));
+      const button = createElement('button', 'catalog-add', '기록 +');
+      button.type = 'button';
+      button.setAttribute('aria-label', `${chart.title} ${chart.difficulty} 기록 추가`);
+      button.addEventListener('click', () => {
+        openDialog();
+        $('#song-title').value = chart.title;
+        $('#song-difficulty').value = chart.difficulty;
+        $('#song-level').value = chart.level;
+        $('#catalog-note-count').textContent = `이 채보의 전체 노트 수: ${numberFormat.format(chart.notes)}개. 판정 개수의 합이 이 값과 일치해야 합니다.`;
+        $('#catalog-note-count').dataset.notes = String(chart.notes);
+        $('#catalog-note-count').hidden = false;
+      });
+      card.append(info, button);
+      grid.append(card);
+    });
+    section.append(grid);
+    container.append(section);
+  });
+}
+async function loadCatalog() {
+  const base = 'https://raw.githubusercontent.com/Sekai-World/sekai-master-db-diff/master/';
+  try {
+    const responses = await Promise.all(['musics.json', 'musicDifficulties.json'].map(name => fetch(base + name)));
+    if (responses.some(response => !response.ok)) throw new Error('목록 응답 오류');
+    const [musics, difficulties] = await Promise.all(responses.map(response => response.json()));
+    const now = Date.now();
+    const musicById = new Map(musics.filter(music => typeof music.title === 'string' &&
+      typeof music.publishedAt === 'number' && music.publishedAt <= now).map(music => [music.id, music]));
+    catalogCharts = difficulties.flatMap(chart => {
+      const music = musicById.get(chart.musicId);
+      const difficulty = String(chart.musicDifficulty).toUpperCase();
+      return music && DIFFICULTIES.includes(difficulty) && Number.isInteger(chart.playLevel) &&
+        Number.isInteger(chart.totalNoteCount) && chart.totalNoteCount > 0 ?
+        [{ id: chart.id, title: music.title, difficulty, level: chart.playLevel, notes: chart.totalNoteCount }] : [];
+    });
+    if (!catalogCharts.length) throw new Error('표시할 채보가 없습니다');
+    renderCatalog();
+  } catch (error) {
+    console.warn('일본판 곡 목록을 불러오지 못했습니다.', error);
+    $('#catalog-status').textContent = '곡 목록을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침해 주세요.';
+  }
+}
 function setStars(value) {
   selectedStars = value;
   document.querySelectorAll('#star-picker button').forEach(button => {
@@ -181,6 +244,7 @@ function setStars(value) {
 function openDialog(record) {
   $('#record-form').reset();
   $('#form-error').hidden = true;
+  $('#catalog-note-count').hidden = true;
   $('#record-id').value = record?.id || '';
   $('#dialog-title').textContent = record ? '기록 수정' : '새 기록 추가';
   $('#song-title').value = record?.title || '';
@@ -208,11 +272,13 @@ function submitRecord(event) {
   const score = scoreText ? Number(scoreText) : undefined;
   const level = Number($('#song-level').value);
   const judgments = Object.fromEntries(JUDGMENTS.map(key => [key, Number($(`#judgment-${key}`).value)]));
+  const noteCount = Number($('#catalog-note-count').dataset.notes);
   let error = '';
   if (!title) error = '곡 제목을 입력해 주세요.';
   else if (!Number.isInteger(level) || level < 1 || level > 50) error = '곡 레벨을 1~50 사이의 정수로 입력해 주세요.';
   else if (JUDGMENTS.some(key => $(`#judgment-${key}`).value.trim() === '' || !Number.isSafeInteger(judgments[key]) || judgments[key] < 0)) error = '각 판정 개수를 0 이상의 정수로 입력해 주세요.';
   else if (!JUDGMENTS.some(key => judgments[key] > 0)) error = '판정 개수 중 하나 이상을 입력해 주세요.';
+  else if (!$('#catalog-note-count').hidden && JUDGMENTS.reduce((sum, key) => sum + judgments[key], 0) !== noteCount) error = `판정 개수의 합을 ${numberFormat.format(noteCount)}개로 맞춰 주세요.`;
   else if (scoreText && (!Number.isInteger(score) || score < 0 || score > 99999999)) error = '원점수를 0~99,999,999 사이의 정수로 입력해 주세요.';
   else if (!selectedStars) error = '별점을 선택해 주세요.';
   if (error) { $('#form-error').textContent = error; $('#form-error').hidden = false; return; }
@@ -234,5 +300,14 @@ $('#record-form').addEventListener('submit', submitRecord);
 $('#search-input').addEventListener('input', renderRecords);
 $('#difficulty-filter').addEventListener('change', renderRecords);
 $('#theme-toggle').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true));
+$('#catalog-tabs').addEventListener('click', event => {
+  const button = event.target.closest('button[data-difficulty]');
+  if (!button) return;
+  catalogDifficulty = button.dataset.difficulty;
+  $('#catalog-tabs').querySelectorAll('button').forEach(tab => tab.classList.toggle('selected', tab === button));
+  renderCatalog();
+});
+$('#catalog-search').addEventListener('input', renderCatalog);
 applyTheme(document.documentElement.dataset.theme);
 render();
+loadCatalog();

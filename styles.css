@@ -61,6 +61,26 @@ html[data-theme="dark"] .text-btn{background:#303b4e;color:#ced8e7}
 html[data-theme="dark"] .form-error{color:#ff8798}
 @media(max-width:420px){.status-label,.status-dot{display:none}.topbar-actions{gap:5px}.avatar{margin-left:0}}
 /* Judgment counts stay readable in the record dialog at narrow widths. */
+.catalog-controls{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:19px 0 12px}
+.catalog-tabs{display:flex;gap:5px;flex-wrap:wrap}
+.catalog-tabs button{border:1px solid #e2e6ef;border-radius:8px;padding:8px 10px;background:#fff;color:#657086;font-size:11px;font-weight:900}
+.catalog-tabs button.selected{background:#53c9b9;border-color:#53c9b9;color:#fff}
+.catalog-controls .search-box{min-width:200px}
+.catalog-status,.catalog-source{font-size:11px;color:#8993a7;line-height:1.6}
+.catalog-source a{text-decoration:underline;text-underline-offset:2px}
+.catalog-level{margin:20px 0}
+.catalog-level h3{margin:0 0 9px;font-size:15px}
+.catalog-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.catalog-chart{display:flex;align-items:center;gap:9px;min-width:0;padding:12px 13px;border:1px solid #edf0f5;border-radius:10px;background:#fff}
+.catalog-chart-info{min-width:0;flex:1;display:grid;gap:3px}
+.catalog-chart-info strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.catalog-chart-info span{font-size:10px;color:#929bad}
+.catalog-add{flex:none;border:0;border-radius:7px;background:#e9faf7;color:#35ad9e;padding:7px;font-size:10px;font-weight:900}
+.catalog-add:hover{background:#d3f4ed}
+.catalog-note-count{margin:-7px 0 15px;font-size:11px;color:#688b9a}
+html[data-theme="dark"] .catalog-tabs button,html[data-theme="dark"] .catalog-chart{background:#1b2433;border-color:#303b4e;color:#d7e1f0}
+html[data-theme="dark"] .catalog-tabs button.selected{background:#53c9b9;border-color:#53c9b9;color:#fff}
+html[data-theme="dark"] .catalog-add{background:#25433f;color:#7ce1d1}
 .judgment-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
 .judgment-grid .field{min-width:0}
 @media(max-width:620px){.judgment-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
