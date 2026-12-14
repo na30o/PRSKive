@@ -17,7 +17,7 @@
     <script src="./supabase-config.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="./auth.js" defer></script>
-    <script src="./script.js?v=auth-1" defer></script>
+    <script src="./script.js?v=rating-average-1" defer></script>
   </head>
   <body>
     <div class="app-shell">
@@ -64,11 +64,11 @@
             <article class="rating-card">
               <div class="card-head"><span>통합 레이팅 · 모든 난이도</span><span class="mini-stars">✧ ✦ ✧</span></div>
               <div class="rating-main"><strong id="rating-value">—</strong><span class="rating-unit">PRSKive</span></div>
-              <p>모든 난이도의 최고 기록 중 상위 30개 채보 합산</p>
+              <p>모든 난이도의 최고 기록 중 상위 30개 채보 평균</p>
               <div class="rating-foot"><span>곡 레벨과 판정으로 계산</span><a href="#rating-guide">계산 기준 보기 ↗</a></div>
               <div class="rating-deco deco-one"></div><div class="rating-deco deco-two"></div>
             </article>
-            <div class="mode-ratings" aria-label="난이도별 레이팅"><article><span>MASTER 레이팅</span><strong id="rating-master">—</strong><small>MASTER 상위 30개 합산</small></article><article><span>APPEND 레이팅</span><strong id="rating-append">—</strong><small>APPEND 상위 30개 합산</small></article></div>
+            <div class="mode-ratings" aria-label="난이도별 레이팅"><article><span>MASTER 레이팅</span><strong id="rating-master">—</strong><small>MASTER 상위 30개 평균</small></article><article><span>APPEND 레이팅</span><strong id="rating-append">—</strong><small>APPEND 상위 30개 평균</small></article></div>
             <div class="stat-stack">
               <article class="stat-card"><div class="stat-icon mint">♫</div><div><span>기록한 곡</span><strong id="song-count">0<span>곡</span></strong></div><span class="stat-arrow">↗</span></article>
               <article class="stat-card"><div class="stat-icon violet">✦</div><div><span>레이팅 반영 채보</span><strong id="rated-count">0<span>개</span></strong></div><span class="stat-arrow">↗</span></article>
@@ -101,7 +101,7 @@
             <p class="catalog-source">자료: <a href="https://github.com/Sekai-World/sekai-master-db-diff" target="_blank" rel="noopener noreferrer">Sekai World 일본판 데이터</a> · 게임 업데이트와 반영 시점이 다를 수 있습니다.</p>
           </section>
 
-          <section class="guide-panel" id="rating-guide"><div class="guide-icon">?</div><div><span class="section-kicker">RATING GUIDE</span><h2>레이팅은 어떻게 계산하나요?</h2><p><strong>판정 정확도</strong> = (PERFECT + GREAT × 0.7 + GOOD × 0.4 + BAD × 0.2) ÷ 전체 노트 수. 곡별 레이팅은 곡 레벨 × 판정 정확도²이며, 올 퍼펙트에는 0.5를 더합니다. 같은 곡·난이도에서는 최고 기록만 선택합니다. 통합 레이팅은 모든 난이도의 상위 30개 채보 합산, MASTER와 APPEND 레이팅은 각각 해당 난이도의 상위 30개 채보 합산입니다. 30개 미만이면 기록된 채보만 합산합니다. 한 줄 메모는 계산에 포함되지 않는 PRSKive 비공식 지표입니다.</p></div></section>
+          <section class="guide-panel" id="rating-guide"><div class="guide-icon">?</div><div><span class="section-kicker">RATING GUIDE</span><h2>레이팅은 어떻게 계산하나요?</h2><p><strong>판정 정확도</strong> = (PERFECT + GREAT × 0.7 + GOOD × 0.4 + BAD × 0.2) ÷ 전체 노트 수. 곡별 레이팅은 곡 레벨 × 판정 정확도²이며, 올 퍼펙트에는 0.5를 더합니다. 같은 곡·난이도에서는 최고 기록만 선택합니다. 통합 레이팅은 모든 난이도의 상위 30개 채보 평균, MASTER와 APPEND 레이팅은 각각 해당 난이도의 상위 30개 채보 평균입니다. 30개 미만이면 기록된 채보 수로 나눕니다. 한 줄 메모는 계산에 포함되지 않는 PRSKive 비공식 지표입니다.</p></div></section>
           <footer>PRSKive <span>·</span> 개인 기록용 비공식 팬 페이지</footer>
         </div>
       </main>

@@ -98,7 +98,7 @@ function bestRecords() {
 }
 function currentRating(difficulty = null) {
   const top = bestRecords().filter(record => difficulty === null || record.difficulty === difficulty).slice(0, 30);
-  return top.length ? top.reduce((sum, record) => sum + ratingFor(record), 0) : null;
+  return top.length ? top.reduce((sum, record) => sum + ratingFor(record), 0) / top.length : null;
 }
 
 function renderSummary() {
