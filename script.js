@@ -73,9 +73,8 @@ function bestRecords() {
   return [...best.values()].sort((a, b) => ratingFor(b) - ratingFor(a));
 }
 function currentRating(difficulty = null) {
-  const top = bestRecords().filter(record => ['MASTER', 'APPEND'].includes(record.difficulty) &&
-    (difficulty === null || record.difficulty === difficulty)).slice(0, 10);
-  return top.length ? top.reduce((sum, record) => sum + ratingFor(record), 0) / top.length : null;
+  const top = bestRecords().filter(record => difficulty === null || record.difficulty === difficulty).slice(0, 30);
+  return top.length ? top.reduce((sum, record) => sum + ratingFor(record), 0) : null;
 }
 
 function renderSummary() {
