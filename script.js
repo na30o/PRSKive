@@ -6,7 +6,12 @@ const UNAVAILABLE_APPEND_TITLES = new Set([
   'プロセカULTIMATE楽曲メドレー',
   '周年記念高難易度書き下ろし楽曲メドレー'
 ]);
-const isUnavailableChart = (title, difficulty) => difficulty === 'APPEND' && UNAVAILABLE_APPEND_TITLES.has(title);
+const UNAVAILABLE_MUSIC_TITLES = new Set([
+  'MASTER高難易度楽曲メドレー',
+  '幽玄ノ乱'
+]);
+const isUnavailableChart = (title, difficulty) => UNAVAILABLE_MUSIC_TITLES.has(title) ||
+  (difficulty === 'APPEND' && UNAVAILABLE_APPEND_TITLES.has(title));
 const COLORS = ['#65cfbf', '#80c9e4', '#f3c17b', '#a99aea', '#ed9fbf', '#7b8bbd'];
 const $ = (selector) => document.querySelector(selector);
 const numberFormat = new Intl.NumberFormat('ko-KR');
