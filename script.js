@@ -105,6 +105,15 @@ function isAllPerfect(record) {
   return ratingFor(record) !== null && judgments.perfect > 0 &&
     judgments.great === 0 && judgments.good === 0 && judgments.bad === 0 && judgments.miss === 0;
 }
+function isFullCombo(record) {
+  const judgments = record.judgments;
+  return ratingFor(record) !== null && judgments.great > 0 &&
+    judgments.good === 0 && judgments.bad === 0 && judgments.miss === 0;
+}
+function addAchievementBadge(container, record) {
+  if (isAllPerfect(record)) container.append(createElement('span', 'ap-badge', 'AP!'));
+  else if (isFullCombo(record)) container.append(createElement('span', 'fc-badge', 'FC!'));
+}
 function bestRecords() {
   const best = new Map();
   records.forEach(record => {
@@ -185,7 +194,7 @@ function renderTopRecords() {
     const title = createElement('div', 'record-title');
     title.append(createElement('strong', '', record.title), createElement('small', '', `${record.difficulty} · Lv.${record.level}`));
     const value = createElement('span', 'top-score', ratingFor(record).toFixed(2));
-    if (isAllPerfect(record)) value.append(createElement('span', 'ap-badge', 'AP!'));
+    addAchievementBadge(value, record);
     row.append(title, value);
     container.append(row);
   });
@@ -257,7 +266,7 @@ function renderRecords() {
     const score = createElement('div', 'record-score');
     const rating = ratingFor(record);
     score.append(createElement('strong', '', isUnavailableChart(record.title, record.difficulty) ? '집계 제외' : rating === null ? '판정 미입력' : `레이팅 ${rating.toFixed(2)}`));
-    if (isAllPerfect(record)) score.append(createElement('span', 'ap-badge', 'AP!'));
+    addAchievementBadge(score, record);
     const actions = createElement('div', 'record-actions');
     const edit = createElement('button', 'icon-button', '✎'); edit.type = 'button'; edit.title = '기록 수정'; edit.setAttribute('aria-label', `${record.title} 수정`);
     edit.addEventListener('click', () => openDialog(record));
@@ -315,6 +324,12 @@ function renderCatalog() {
         const penalty = record.judgments.great + record.judgments.good * 2 +
           record.judgments.bad * 3 + record.judgments.miss * 4;
         const ap = isAllPerfect(record);
+        const fc = isFullCombo(record);
+        if (fc) {
+          const fcBadge = createElement('span', 'catalog-record-badge catalog-record-fc', 'FC!');
+          fcBadge.title = '풀 콤보 기록';
+          meta.append(fcBadge);
+        }
         const badge = createElement('span', `catalog-record-badge ${ap ? 'catalog-record-ap' : ''}`,
           ap ? 'AP!' : `-${numberFormat.format(penalty)}`);
         badge.title = ap ? '올 퍼펙트 기록' : `판정 감점 ${numberFormat.format(penalty)}점 (GREAT -1, GOOD -2, BAD -3, MISS -4)`;
