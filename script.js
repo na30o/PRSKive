@@ -151,9 +151,20 @@ function createElement(tag, className, textValue) {
   return element;
 }
 
-function makeAlbum(index) {
+function makeAlbum(index, song) {
   const album = createElement('span', `album ${['', 'pink', 'yellow'][index % 3]}`, '♫');
   album.setAttribute('aria-hidden', 'true');
+  const chart = song?.jacket ? song : catalogCharts.find(item =>
+    item.title === song?.title && item.difficulty === song?.difficulty);
+  if (chart?.jacket && /^jacket_[a-z0-9_]+$/.test(chart.jacket)) {
+    const image = createElement('img');
+    image.src = `https://storage.sekai.best/sekai-jp-assets/music/jacket/${chart.jacket}/${chart.jacket}.webp`;
+    image.alt = '';
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.addEventListener('error', () => image.remove(), { once: true });
+    album.append(image);
+  }
   return album;
 }
 
@@ -170,7 +181,7 @@ function renderTopRecords() {
     const rank = createElement('span', `rank ${index < 3 ? 'rank-medal' : ''}`, ['🥇', '🥈', '🥉'][index] || String(index + 1));
     rank.setAttribute('aria-label', `${index + 1}위`);
     rank.title = `${index + 1}위`;
-    row.append(rank, makeAlbum(index));
+    row.append(rank, makeAlbum(index, record));
     const title = createElement('div', 'record-title');
     title.append(createElement('strong', '', record.title), createElement('small', '', `${record.difficulty} · Lv.${record.level}`));
     const value = createElement('span', 'top-score', ratingFor(record).toFixed(2));
@@ -240,7 +251,7 @@ function renderRecords() {
   }
   filtered.slice((recordPage - 1) * RECORDS_PER_PAGE, recordPage * RECORDS_PER_PAGE).forEach((record, index) => {
     const card = createElement('article', 'record-card');
-    card.append(makeAlbum(index));
+    card.append(makeAlbum(index, record));
     const info = createElement('div', 'record-info');
     info.append(createElement('strong', '', record.title), createElement('p', '', record.note || '남긴 메모가 없어요.'));
     const score = createElement('div', 'record-score');
@@ -294,7 +305,7 @@ function renderCatalog() {
   const recordedCharts = new Map(bestRecords().map(record =>
     [`${record.title.trim().toLocaleLowerCase()}\u0000${record.difficulty}`, record]));
   const grid = createElement('div', 'catalog-grid');
-  charts.forEach(chart => {
+  charts.forEach((chart, index) => {
       const card = createElement('article', 'catalog-chart');
       const info = createElement('div', 'catalog-chart-info');
       const meta = createElement('div', 'catalog-chart-meta');
@@ -324,7 +335,7 @@ function renderCatalog() {
         $('#song-title').value = String(chart.id);
         setRecordNoteCount(chart);
       });
-      card.append(info, button);
+      card.append(makeAlbum(index, chart), info, button);
       grid.append(card);
   });
   container.append(grid);
@@ -343,10 +354,13 @@ async function loadCatalog() {
       const difficulty = String(chart.musicDifficulty).toUpperCase();
       return music && DIFFICULTIES.includes(difficulty) && !isUnavailableChart(music.title, difficulty) && Number.isInteger(chart.playLevel) &&
         Number.isInteger(chart.totalNoteCount) && chart.totalNoteCount > 0 ?
-        [{ id: chart.id, title: music.title, difficulty, level: chart.playLevel, notes: chart.totalNoteCount }] : [];
+        [{ id: chart.id, title: music.title, difficulty, level: chart.playLevel,
+          notes: chart.totalNoteCount, jacket: music.assetbundleName }] : [];
     });
     if (!catalogCharts.length) throw new Error('표시할 채보가 없습니다');
     renderDifficultyChart();
+    renderTopRecords();
+    renderRecords();
     if ($('#record-dialog').open) { updateRecordLevels(); updateRecordSongs(); }
     updateCatalogLevels();
     renderCatalog();
