@@ -15,7 +15,8 @@ let recordPage = 1;
 let catalogCharts = [];
 let catalogDifficulty = 'MASTER';
 let catalogLevel = null;
-let autoAdjustPerfect = false;
+let balanceJudgments = false;
+let judgmentNoteLimit = 0;
 
 function rememberJudgments() {
   JUDGMENTS.forEach(key => {
@@ -341,6 +342,7 @@ function updateRecordSongs(selectedTitle = '') {
   $('#catalog-note-count').hidden = true;
 }
 function setRecordNoteCount(chart) {
+  judgmentNoteLimit = chart.notes;
   $('#catalog-note-count').textContent = `전체 노트 수: ${numberFormat.format(chart.notes)}개. 판정 개수의 합을 맞춰 주세요.`;
   $('#catalog-note-count').dataset.notes = String(chart.notes);
   $('#catalog-note-count').hidden = false;
@@ -354,13 +356,15 @@ function fillAllPerfect() {
     return;
   }
   JUDGMENTS.forEach(key => { $(`#judgment-${key}`).value = key === 'perfect' ? chart.notes : 0; });
-  autoAdjustPerfect = true;
+  balanceJudgments = true;
   rememberJudgments();
   $('#form-error').hidden = true;
 }
 
 function openDialog(record) {
   $('#record-form').reset();
+  judgmentNoteLimit = 0;
+  balanceJudgments = false;
   $('#form-error').hidden = true;
   $('#catalog-note-count').hidden = true;
   $('#record-id').value = record?.id || '';
@@ -370,9 +374,10 @@ function openDialog(record) {
   updateRecordSongs(record?.title || '');
   const selectedChart = catalogCharts.find(chart => String(chart.id) === $('#song-title').value);
   if (selectedChart) setRecordNoteCount(selectedChart);
+  else if (record?.judgments) judgmentNoteLimit = JUDGMENTS.reduce((sum, key) => sum + record.judgments[key], 0);
   JUDGMENTS.forEach(key => { $(`#judgment-${key}`).value = record?.judgments?.[key] ?? 0; });
-  autoAdjustPerfect = Boolean(record && record.judgments.perfect > 0 &&
-    JUDGMENTS.every(key => key === 'perfect' || record.judgments[key] === 0));
+  balanceJudgments = Boolean(record && judgmentNoteLimit > 0 &&
+    JUDGMENTS.reduce((sum, key) => sum + record.judgments[key], 0) === judgmentNoteLimit);
   rememberJudgments();
   $('#song-note').value = record?.note || '';
   $('#record-dialog').showModal();
@@ -437,25 +442,36 @@ $('#song-level').addEventListener('change', () => updateRecordSongs());
 $('#song-title').addEventListener('change', () => {
   const chart = catalogCharts.find(item => String(item.id) === $('#song-title').value);
   if (chart) setRecordNoteCount(chart);
-  else $('#catalog-note-count').hidden = true;
+  else { judgmentNoteLimit = 0; $('#catalog-note-count').hidden = true; }
+  balanceJudgments = false;
 });
 $('#fill-ap').addEventListener('click', fillAllPerfect);
 JUDGMENTS.forEach(key => {
   const input = $(`#judgment-${key}`);
   input.addEventListener('input', () => {
     const previous = Number(input.dataset.previousValue);
-    const current = Number(input.value);
+    let current = Number(input.value);
     if (input.value === '' || !Number.isSafeInteger(current) || current < 0) return;
-    if (key === 'perfect' || current < previous) autoAdjustPerfect = false;
-    else if (autoAdjustPerfect && current > previous) {
+    const others = JUDGMENTS.filter(name => name !== key)
+      .reduce((sum, name) => sum + (Number($(`#judgment-${name}`).value) || 0), 0);
+    if (judgmentNoteLimit > 0) {
+      const capacity = key !== 'perfect' && balanceJudgments
+        ? judgmentNoteLimit - (others - Number($('#judgment-perfect').value))
+        : judgmentNoteLimit - others;
+      current = Math.min(current, Math.max(0, capacity));
+      input.value = current;
+    }
+    if (key !== 'perfect' && balanceJudgments) {
       const perfect = $('#judgment-perfect');
-      const remaining = Number(perfect.value) - (current - previous);
-      if (remaining >= 0) {
-        perfect.value = remaining;
-        perfect.dataset.previousValue = String(remaining);
-      }
+      const adjusted = Number(perfect.value) - (current - previous);
+      perfect.value = adjusted;
+      perfect.dataset.previousValue = String(adjusted);
     }
     input.dataset.previousValue = String(current);
+    if (key === 'perfect') balanceJudgments = JUDGMENTS.reduce((sum, name) => sum + Number($(`#judgment-${name}`).value), 0) === judgmentNoteLimit;
+  });
+  input.addEventListener('blur', () => {
+    if (input.value === '' || !Number.isSafeInteger(Number(input.value)) || Number(input.value) < 0) input.value = input.dataset.previousValue || '0';
   });
 });
 $('#record-form').addEventListener('submit', submitRecord);
