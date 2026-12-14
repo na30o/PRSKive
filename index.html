@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f7f8fc" />
     <title>PRSKive — 나만의 프로젝트 세카이 레이팅</title>
+    <script>
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem('prskive-theme') ||
+          (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      } catch (_) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    </script>
     <link rel="stylesheet" href="./styles.css" />
     <script src="./script.js" defer></script>
   </head>
@@ -30,7 +38,10 @@
       <main id="top" class="main-content">
         <header class="topbar">
           <div class="mobile-brand">PRSK<span>ive</span></div>
-          <div class="topbar-right"><span class="status-dot"></span> 나의 플레이 아카이브 <span class="avatar">S</span></div>
+          <div class="topbar-actions">
+            <button class="theme-toggle" type="button" id="theme-toggle" aria-label="다크모드 켜기" aria-pressed="false" title="다크모드 켜기"><span id="theme-icon" aria-hidden="true">☾</span></button>
+            <div class="topbar-right"><span class="status-dot"></span><span class="status-label">나의 플레이 아카이브</span><span class="avatar">S</span></div>
+          </div>
         </header>
 
         <div class="content-wrap">

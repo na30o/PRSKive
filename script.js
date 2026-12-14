@@ -1,4 +1,5 @@
 const STORAGE_KEY = 'sekai-note-records-v1';
+const THEME_KEY = 'prskive-theme';
 const DEMO_RECORDS = [
   { id: 'demo-1', title: '데모 곡 01', difficulty: 'MASTER', score: 986540, stars: 5, note: '후반 패턴이 특히 즐거웠던 곡이에요.' },
   { id: 'demo-2', title: '데모 곡 02', difficulty: 'EXPERT', score: 964320, stars: 4, note: '다음에는 더 높은 점수를 노려 보기!' },
@@ -12,6 +13,22 @@ const $ = (selector) => document.querySelector(selector);
 const numberFormat = new Intl.NumberFormat('ko-KR');
 let records = loadRecords();
 let selectedStars = 0;
+
+function applyTheme(theme, persist = false) {
+  const dark = theme === 'dark';
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const toggle = $('#theme-toggle');
+  const label = dark ? '라이트모드 켜기' : '다크모드 켜기';
+  toggle.setAttribute('aria-label', label);
+  toggle.setAttribute('title', label);
+  toggle.setAttribute('aria-pressed', String(dark));
+  $('#theme-icon').textContent = dark ? '☀' : '☾';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#10151f' : '#f7f8fc';
+  if (persist) {
+    try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); }
+    catch (error) { console.warn('테마 설정을 저장하지 못했습니다.', error); }
+  }
+}
 
 function loadRecords() {
   try {
@@ -190,4 +207,6 @@ $('#star-picker').addEventListener('click', event => { const button = event.targ
 $('#record-form').addEventListener('submit', submitRecord);
 $('#search-input').addEventListener('input', renderRecords);
 $('#difficulty-filter').addEventListener('change', renderRecords);
+$('#theme-toggle').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true));
+applyTheme(document.documentElement.dataset.theme);
 render();
