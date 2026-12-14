@@ -57,6 +57,11 @@ function ratingFor(record) {
   const accuracy = (perfect + great * 0.7 + good * 0.4 + bad * 0.2) / total;
   return record.level * accuracy ** 2 + (perfect === total ? 0.5 : 0);
 }
+function isAllPerfect(record) {
+  const judgments = record.judgments;
+  return ratingFor(record) !== null && judgments.perfect > 0 &&
+    judgments.great === 0 && judgments.good === 0 && judgments.bad === 0 && judgments.miss === 0;
+}
 function bestRecords() {
   const best = new Map();
   records.forEach(record => {
@@ -106,7 +111,9 @@ function renderTopRecords() {
     row.append(createElement('span', 'rank', String(index + 1)), makeAlbum(index));
     const title = createElement('div', 'record-title');
     title.append(createElement('strong', '', record.title), createElement('small', '', `${record.difficulty} · Lv.${record.level}`));
-    row.append(title, createElement('span', 'top-score', ratingFor(record).toFixed(2)));
+    const value = createElement('span', 'top-score', ratingFor(record).toFixed(2));
+    if (isAllPerfect(record)) value.append(createElement('span', 'ap-badge', 'AP!'));
+    row.append(title, value);
     container.append(row);
   });
 }
@@ -150,6 +157,7 @@ function renderRecords() {
     const score = createElement('div', 'record-score');
     const rating = ratingFor(record);
     score.append(createElement('strong', '', rating === null ? '판정 미입력' : `레이팅 ${rating.toFixed(2)}`));
+    if (isAllPerfect(record)) score.append(createElement('span', 'ap-badge', 'AP!'));
     const actions = createElement('div', 'record-actions');
     const edit = createElement('button', 'icon-button', '✎'); edit.type = 'button'; edit.title = '기록 수정'; edit.setAttribute('aria-label', `${record.title} 수정`);
     edit.addEventListener('click', () => openDialog(record));
