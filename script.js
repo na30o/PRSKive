@@ -114,16 +114,24 @@ function addAchievementBadge(container, record) {
   if (isAllPerfect(record)) container.append(createElement('span', 'ap-badge', 'AP!'));
   else if (isFullCombo(record)) container.append(createElement('span', 'fc-badge', 'FC!'));
 }
-function bestRecords() {
-  const best = new Map();
+function recordKey(record) {
+  return `${record.title.trim().toLocaleLowerCase()}\u0000${record.difficulty}`;
+}
+function uniqueRecords() {
+  const unique = new Map();
   records.forEach(record => {
-    if (isUnavailableChart(record.title, record.difficulty)) return;
-    const rating = ratingFor(record);
-    if (rating === null) return;
-    const key = `${record.title.trim().toLocaleLowerCase()}\u0000${record.difficulty}`;
-    if (!best.has(key) || rating > ratingFor(best.get(key))) best.set(key, record);
+    const key = recordKey(record);
+    const previous = unique.get(key);
+    if (!previous || (ratingFor(record) ?? -Infinity) > (ratingFor(previous) ?? -Infinity) ||
+      (ratingFor(record) === ratingFor(previous) && (Date.parse(record.savedAt) || 0) > (Date.parse(previous.savedAt) || 0))) {
+      unique.set(key, record);
+    }
   });
-  return [...best.values()].sort((a, b) => ratingFor(b) - ratingFor(a));
+  return [...unique.values()];
+}
+function bestRecords() {
+  return uniqueRecords().filter(record => !isUnavailableChart(record.title, record.difficulty) && ratingFor(record) !== null)
+    .sort((a, b) => ratingFor(b) - ratingFor(a));
 }
 function currentRating(difficulty = null) {
   const top = bestRecords().filter(record => difficulty === null || record.difficulty === difficulty).slice(0, 30);
@@ -148,8 +156,9 @@ function renderSummary() {
     button.classList.toggle('selected', selected);
     button.setAttribute('aria-pressed', String(selected));
   });
-  $('#song-count').innerHTML = `${records.length}<span>곡</span>`;
-  $('#record-heading-count').textContent = records.length;
+  const recordedCharts = uniqueRecords().length;
+  $('#song-count').innerHTML = `${recordedCharts}<span>개</span>`;
+  $('#record-heading-count').textContent = recordedCharts;
   $('#rated-count').innerHTML = `${best.length}<span>개</span>`;
 }
 
@@ -223,16 +232,17 @@ function renderDifficultyChart() {
 }
 
 function renderRecords() {
+  const visibleRecords = uniqueRecords();
   const query = $('#search-input').value.trim().toLocaleLowerCase();
   const difficulty = $('#difficulty-filter').value;
   const levelFilter = $('#record-level-filter');
-  const availableLevels = [...new Set(records.filter(record => difficulty === 'all' || record.difficulty === difficulty)
+  const availableLevels = [...new Set(visibleRecords.filter(record => difficulty === 'all' || record.difficulty === difficulty)
     .map(record => record.level).filter(Number.isInteger))].sort((a, b) => b - a);
   const selectedLevel = levelFilter.value;
   levelFilter.replaceChildren(new Option('전체', 'all'), ...availableLevels.map(level => new Option(`Lv.${level}`, String(level))));
   levelFilter.value = availableLevels.some(level => String(level) === selectedLevel) ? selectedLevel : 'all';
   const level = levelFilter.value;
-  const filtered = records.filter(record => record.title.toLocaleLowerCase().includes(query) &&
+  const filtered = visibleRecords.filter(record => record.title.toLocaleLowerCase().includes(query) &&
     (difficulty === 'all' || record.difficulty === difficulty) && (level === 'all' || record.level === Number(level)));
   const sort = $('#record-sort').value;
   const byNewest = (a, b) => (Date.parse(b.savedAt) || 0) - (Date.parse(a.savedAt) || 0);
@@ -455,10 +465,16 @@ function openDialog(record) {
 
 async function deleteRecord(id) {
   const record = records.find(item => item.id === id);
-  if (!record || !confirm(`“${record.title}” 기록을 삭제할까요?`)) return;
-  const { error } = await window.prskiveClient.from('play_records').delete().eq('id', id).eq('user_id', currentUser.id);
+  if (!record) return;
+  const sameChart = records.filter(item => recordKey(item) === recordKey(record));
+  const message = sameChart.length > 1
+    ? `“${record.title}” ${record.difficulty}의 중복 기록 ${sameChart.length}개를 모두 삭제할까요?`
+    : `“${record.title}” ${record.difficulty} 기록을 삭제할까요?`;
+  if (!confirm(message)) return;
+  const ids = sameChart.map(item => item.id);
+  const { error } = await window.prskiveClient.from('play_records').delete().in('id', ids).eq('user_id', currentUser.id);
   if (error) { alert(`기록을 삭제하지 못했습니다: ${error.message}`); return; }
-  records = records.filter(item => item.id !== id);
+  records = records.filter(item => !ids.includes(item.id));
   render();
 }
 
@@ -469,6 +485,9 @@ async function submitRecord(event) {
   const title = chart?.title || ($('#record-id').value && $('#song-title').value.startsWith('legacy:') ? $('#song-title').value.slice(7) : '');
   const level = Number($('#song-level').value);
   const isNewRecord = !$('#record-id').value;
+  const existingRecord = title ? uniqueRecords().find(record =>
+    recordKey(record) === recordKey({ title, difficulty: $('#song-difficulty').value })) : null;
+  const originalRecord = records.find(record => record.id === $('#record-id').value);
   const judgments = Object.fromEntries(JUDGMENTS.map(key => [key, Number($(`#judgment-${key}`).value)]));
   const noteCount = chart?.notes ?? Number($('#catalog-note-count').dataset.notes);
   let error = '';
@@ -476,6 +495,10 @@ async function submitRecord(event) {
   else if (!Number.isInteger(level) || level < 1 || level > 50) error = '곡 레벨을 1~50 사이의 정수로 입력해 주세요.';
   else if (JUDGMENTS.some(key => ($(`#judgment-${key}`).value.trim() === '' && !(isNewRecord && key === 'perfect')) ||
     !Number.isSafeInteger(judgments[key]) || judgments[key] < 0)) error = '각 판정 개수를 0 이상의 정수로 입력해 주세요.';
+  else if (existingRecord && (isNewRecord ||
+    (originalRecord && recordKey(originalRecord) !== recordKey(existingRecord)))) {
+    error = '이미 기록한 곡·난이도입니다. 난이도표의 “기존 기록 수정”을 이용해 주세요.';
+  }
   if (!error && isNewRecord && chart) {
     const otherJudgments = judgments.great + judgments.good + judgments.bad + judgments.miss;
     if (otherJudgments > noteCount) error = `판정 개수는 전체 노트 ${numberFormat.format(noteCount)}개를 넘을 수 없어요.`;
@@ -490,7 +513,7 @@ async function submitRecord(event) {
   }
   if (error) { $('#form-error').textContent = error; $('#form-error').hidden = false; return; }
   const id = $('#record-id').value;
-  const nextRecord = { id: id || crypto.randomUUID(), title, difficulty: $('#song-difficulty').value,
+  const nextRecord = { id: id || (chart ? `chart:${chart.id}` : crypto.randomUUID()), title, difficulty: $('#song-difficulty').value,
     level, judgments, note: $('#song-note').value.trim(), savedAt: new Date().toISOString() };
   try { await saveRecord(nextRecord); }
   catch (error) { $('#form-error').textContent = `기록을 저장하지 못했습니다: ${error.message}`; $('#form-error').hidden = false; return; }
