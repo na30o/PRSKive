@@ -15,6 +15,14 @@ let recordPage = 1;
 let catalogCharts = [];
 let catalogDifficulty = 'MASTER';
 let catalogLevel = null;
+let autoAdjustPerfect = false;
+
+function rememberJudgments() {
+  JUDGMENTS.forEach(key => {
+    const input = $(`#judgment-${key}`);
+    input.dataset.previousValue = input.value;
+  });
+}
 
 function applyTheme(theme, persist = false) {
   const dark = theme === 'dark';
@@ -346,6 +354,8 @@ function fillAllPerfect() {
     return;
   }
   JUDGMENTS.forEach(key => { $(`#judgment-${key}`).value = key === 'perfect' ? chart.notes : 0; });
+  autoAdjustPerfect = true;
+  rememberJudgments();
   $('#form-error').hidden = true;
 }
 
@@ -361,6 +371,9 @@ function openDialog(record) {
   const selectedChart = catalogCharts.find(chart => String(chart.id) === $('#song-title').value);
   if (selectedChart) setRecordNoteCount(selectedChart);
   JUDGMENTS.forEach(key => { $(`#judgment-${key}`).value = record?.judgments?.[key] ?? 0; });
+  autoAdjustPerfect = Boolean(record && record.judgments.perfect > 0 &&
+    JUDGMENTS.every(key => key === 'perfect' || record.judgments[key] === 0));
+  rememberJudgments();
   $('#song-note').value = record?.note || '';
   $('#record-dialog').showModal();
   $('#song-difficulty').focus();
@@ -427,6 +440,24 @@ $('#song-title').addEventListener('change', () => {
   else $('#catalog-note-count').hidden = true;
 });
 $('#fill-ap').addEventListener('click', fillAllPerfect);
+JUDGMENTS.forEach(key => {
+  const input = $(`#judgment-${key}`);
+  input.addEventListener('input', () => {
+    const previous = Number(input.dataset.previousValue);
+    const current = Number(input.value);
+    if (input.value === '' || !Number.isSafeInteger(current) || current < 0) return;
+    if (key === 'perfect' || current < previous) autoAdjustPerfect = false;
+    else if (autoAdjustPerfect && current > previous) {
+      const perfect = $('#judgment-perfect');
+      const remaining = Number(perfect.value) - (current - previous);
+      if (remaining >= 0) {
+        perfect.value = remaining;
+        perfect.dataset.previousValue = String(remaining);
+      }
+    }
+    input.dataset.previousValue = String(current);
+  });
+});
 $('#record-form').addEventListener('submit', submitRecord);
 $('#search-input').addEventListener('input', () => { recordPage = 1; renderRecords(); });
 $('#difficulty-filter').addEventListener('change', () => { recordPage = 1; renderRecords(); });
