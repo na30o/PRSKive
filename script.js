@@ -172,6 +172,13 @@ function theoreticalRating(mode) {
   return topLevels.length === 30 ? topLevels.reduce((sum, level) => sum + level, 0) / 30 + 0.5 : null;
 }
 
+function judgmentRequirement(chart, required) {
+  if (required > chart.level - 1e-9) return { apNeeded: true, greatLimit: 0 };
+  const greatLimit = Math.min(chart.notes,
+    Math.max(0, Math.floor(chart.notes * (1 - Math.sqrt(Math.max(0, required) / chart.level)) / 0.3 + 1e-9)));
+  return { apNeeded: greatLimit === 0, greatLimit };
+}
+
 function ratingCandidates(mode, target, top) {
   const topByKey = new Map(top.map(record => [recordKey(record), record]));
   const existingByKey = new Map(bestRecords().map(record => [recordKey(record), record]));
@@ -192,10 +199,8 @@ function ratingCandidates(mode, target, top) {
     const gain = Math.max(0, (maximum - replaced) / 30);
     if (maximum <= (existing ? ratingFor(existing) : -Infinity) + 1e-9 || gain <= 1e-9) return null;
     const canReach = maximum + 1e-9 >= required;
-    const apNeeded = required > chart.level - 1e-9;
-    const greatLimit = apNeeded ? 0 : Math.min(chart.notes,
-      Math.max(0, Math.floor(chart.notes * (1 - Math.sqrt(Math.max(0, required) / chart.level)) / 0.3 + 1e-9)));
-    return { chart, existing: Boolean(existing), canReach, apNeeded: apNeeded || greatLimit === 0, greatLimit, gain };
+    return { chart, existing: Boolean(existing), canReach, replaced, gain,
+      ...judgmentRequirement(chart, required) };
   }).filter(Boolean);
 }
 
@@ -236,9 +241,16 @@ function renderRatingTier(mode, rating, modeRecords) {
   const top = modeRecords.slice(0, 30);
   const candidates = ratingCandidates(mode, target, top);
   const single = candidates.filter(candidate => candidate.canReach).sort((a, b) =>
-    Number(b.existing) - Number(a.existing) || Number(a.apNeeded) - Number(b.apNeeded) ||
-    b.greatLimit - a.greatLimit || b.gain - a.gain);
-  const options = single.length ? single : candidates.sort((a, b) => b.gain - a.gain);
+    a.chart.level - b.chart.level || Number(a.apNeeded) - Number(b.apNeeded) ||
+    b.greatLimit - a.greatLimit || Number(b.existing) - Number(a.existing));
+  const multiGoal = Math.max(0.01, (target - rating) / 3);
+  const multi = candidates.map(candidate => {
+    const goal = Math.min(multiGoal, candidate.gain);
+    return { ...candidate, goal, useful: candidate.gain + 1e-9 >= multiGoal,
+      ...judgmentRequirement(candidate.chart, candidate.replaced + goal * 30) };
+  }).sort((a, b) => Number(b.useful) - Number(a.useful) || a.chart.level - b.chart.level ||
+    Number(a.apNeeded) - Number(b.apNeeded) || b.greatLimit - a.greatLimit || b.gain - a.gain);
+  const options = single.length ? single : multi;
   const seenTitles = new Set();
   options.forEach(candidate => {
     if (list.children.length >= 3 || seenTitles.has(candidate.chart.title)) return;
@@ -250,7 +262,8 @@ function renderRatingTier(mode, rating, modeRecords) {
       createElement('span', '', `${candidate.chart.difficulty} · Lv.${candidate.chart.level} · ${candidate.existing ? '기존 기록 개선' : '새 채보 기록'}`));
     const requirement = single.length
       ? candidate.apNeeded ? 'AP 필요' : `GREAT ${numberFormat.format(candidate.greatLimit)}개 이하`
-      : `AP 시 +${candidate.gain.toFixed(2)}`;
+      : candidate.apNeeded ? `AP 시 +${candidate.gain.toFixed(3)}`
+        : `GREAT ${numberFormat.format(candidate.greatLimit)}개 이하 · +${candidate.goal.toFixed(3)}`;
     item.append(info, createElement('b', '', requirement));
     list.append(item);
   });

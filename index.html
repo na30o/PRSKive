@@ -17,7 +17,7 @@
     <script src="./supabase-config.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="./auth.js" defer></script>
-    <script src="./script.js?v=rating-tiers-1" defer></script>
+    <script src="./script.js?v=low-level-recommendations-1" defer></script>
   </head>
   <body>
     <div class="app-shell">
@@ -78,7 +78,7 @@
             <div class="rating-next-head"><div><span class="section-kicker">NEXT RANK</span><h2 id="rating-next-title">다음 등급</h2></div><strong id="rating-next-gap"></strong></div>
             <p id="rating-next-detail"></p>
             <div class="rating-next-list" id="rating-next-list"></div>
-            <small id="rating-next-note">예시는 GOOD·BAD·MISS 0개를 가정한 계산입니다. 여러 곡의 기록을 함께 개선해도 달성할 수 있습니다.</small>
+            <small id="rating-next-note">낮은 곡 레벨부터 추천하며, 같은 레벨에서는 허용되는 GREAT가 많은 곡을 우선합니다. GOOD·BAD·MISS는 0개를 가정합니다.</small>
           </section>
 
           <section class="lower-grid">
