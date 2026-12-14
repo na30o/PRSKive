@@ -338,11 +338,13 @@ function renderCatalog() {
         meta.append(badge);
       }
       info.append(createElement('strong', '', chart.title), meta);
-      const button = createElement('button', 'catalog-add', '기록 +');
+      const button = createElement('button', `catalog-add ${record ? 'catalog-edit' : ''}`,
+        record ? '기존 기록 수정' : '기록 +');
       button.type = 'button';
-      button.setAttribute('aria-label', `${chart.title} ${chart.difficulty} 기록 추가`);
+      button.setAttribute('aria-label', `${chart.title} ${chart.difficulty} ${record ? '기존 기록 수정' : '새 기록 추가'}`);
       button.addEventListener('click', () => {
         if (!currentUser) { $('#auth-panel').scrollIntoView({ behavior: 'smooth' }); return; }
+        if (record) { openDialog(record); return; }
         openDialog();
         $('#song-difficulty').value = chart.difficulty;
         updateRecordLevels();
@@ -435,7 +437,7 @@ function openDialog(record) {
   $('#form-error').hidden = true;
   $('#catalog-note-count').hidden = true;
   $('#record-id').value = record?.id || '';
-  $('#dialog-title').textContent = record ? '기록 수정' : '새 기록 추가';
+  $('#dialog-title').textContent = record ? '기존 기록 수정' : '새 기록 추가';
   $('#song-difficulty').value = record?.difficulty || 'EXPERT';
   updateRecordLevels(record?.level ?? '');
   updateRecordSongs(record?.title || '');

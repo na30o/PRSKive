@@ -127,6 +127,9 @@ html[data-theme="dark"] .ap-button{border-color:#32645d;background:#25433f;color
 .album img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
 .catalog-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
 .catalog-chart .album{width:40px;height:40px;border-radius:8px}
+.catalog-edit{background:#f0edff;color:#7561b7;white-space:nowrap}
+.catalog-edit:hover{background:#e4dcff}
+html[data-theme="dark"] .catalog-edit{background:#393454;color:#d8c9ff}
 .catalog-chart-info .catalog-record-badge{display:inline-flex;align-items:center;padding:2px 6px;border-radius:5px;background:#f1edff;color:#7962ba;font-size:10px;font-weight:900;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums}
 .catalog-chart-info .catalog-record-ap{background:#fff2de;color:#af6b19}
 .fc-badge{display:inline-block!important;margin-left:7px!important;font-size:12px!important;font-weight:1000!important;letter-spacing:.4px!important;color:#d99a28!important;text-shadow:0 0 7px #ffd47380;vertical-align:baseline}
