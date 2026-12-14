@@ -407,7 +407,9 @@ function updateRecordSongs(selectedTitle = '') {
 }
 function setRecordNoteCount(chart) {
   judgmentNoteLimit = chart.notes;
-  $('#catalog-note-count').textContent = `전체 노트 수: ${numberFormat.format(chart.notes)}개. 판정 개수의 합을 맞춰 주세요.`;
+  $('#catalog-note-count').textContent = $('#record-id').value
+    ? `전체 노트 수: ${numberFormat.format(chart.notes)}개. 판정 개수의 합을 맞춰 주세요.`
+    : `전체 노트 수: ${numberFormat.format(chart.notes)}개. 남은 노트는 저장할 때 PERFECT로 자동 입력됩니다.`;
   $('#catalog-note-count').dataset.notes = String(chart.notes);
   $('#catalog-note-count').hidden = false;
 }
@@ -463,14 +465,26 @@ async function submitRecord(event) {
   const chart = catalogCharts.find(item => String(item.id) === $('#song-title').value);
   const title = chart?.title || ($('#record-id').value && $('#song-title').value.startsWith('legacy:') ? $('#song-title').value.slice(7) : '');
   const level = Number($('#song-level').value);
+  const isNewRecord = !$('#record-id').value;
   const judgments = Object.fromEntries(JUDGMENTS.map(key => [key, Number($(`#judgment-${key}`).value)]));
-  const noteCount = Number($('#catalog-note-count').dataset.notes);
+  const noteCount = chart?.notes ?? Number($('#catalog-note-count').dataset.notes);
   let error = '';
   if (!title) error = '곡 제목을 입력해 주세요.';
   else if (!Number.isInteger(level) || level < 1 || level > 50) error = '곡 레벨을 1~50 사이의 정수로 입력해 주세요.';
-  else if (JUDGMENTS.some(key => $(`#judgment-${key}`).value.trim() === '' || !Number.isSafeInteger(judgments[key]) || judgments[key] < 0)) error = '각 판정 개수를 0 이상의 정수로 입력해 주세요.';
-  else if (!JUDGMENTS.some(key => judgments[key] > 0)) error = '판정 개수 중 하나 이상을 입력해 주세요.';
-  else if (!$('#catalog-note-count').hidden && JUDGMENTS.reduce((sum, key) => sum + judgments[key], 0) !== noteCount) error = `판정 개수의 합을 ${numberFormat.format(noteCount)}개로 맞춰 주세요.`;
+  else if (JUDGMENTS.some(key => ($(`#judgment-${key}`).value.trim() === '' && !(isNewRecord && key === 'perfect')) ||
+    !Number.isSafeInteger(judgments[key]) || judgments[key] < 0)) error = '각 판정 개수를 0 이상의 정수로 입력해 주세요.';
+  if (!error && isNewRecord && chart) {
+    const otherJudgments = judgments.great + judgments.good + judgments.bad + judgments.miss;
+    if (otherJudgments > noteCount) error = `판정 개수는 전체 노트 ${numberFormat.format(noteCount)}개를 넘을 수 없어요.`;
+    else {
+      judgments.perfect = noteCount - otherJudgments;
+      $('#judgment-perfect').value = judgments.perfect;
+    }
+  }
+  if (!error) {
+    if (!JUDGMENTS.some(key => judgments[key] > 0)) error = '판정 개수 중 하나 이상을 입력해 주세요.';
+    else if (!$('#catalog-note-count').hidden && JUDGMENTS.reduce((sum, key) => sum + judgments[key], 0) !== noteCount) error = `판정 개수의 합을 ${numberFormat.format(noteCount)}개로 맞춰 주세요.`;
+  }
   if (error) { $('#form-error').textContent = error; $('#form-error').hidden = false; return; }
   const id = $('#record-id').value;
   const nextRecord = { id: id || crypto.randomUUID(), title, difficulty: $('#song-difficulty').value,
