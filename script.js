@@ -162,14 +162,18 @@ function currentRating(difficulty = null) {
   return top.length === 30 ? top.reduce((sum, record) => sum + ratingFor(record), 0) / 30 : null;
 }
 
-function theoreticalRating(mode) {
+function theoreticalTopCharts(mode) {
   const uniqueCharts = new Map();
   catalogCharts.filter(chart => mode === null || chart.difficulty === mode).forEach(chart => {
     const key = recordKey(chart);
-    if (!uniqueCharts.has(key) || chart.level > uniqueCharts.get(key)) uniqueCharts.set(key, chart.level);
+    if (!uniqueCharts.has(key) || chart.level > uniqueCharts.get(key).level) uniqueCharts.set(key, chart);
   });
-  const topLevels = [...uniqueCharts.values()].sort((a, b) => b - a).slice(0, 30);
-  return topLevels.length === 30 ? topLevels.reduce((sum, level) => sum + level, 0) / 30 + 0.5 : null;
+  return [...uniqueCharts.values()].sort((a, b) => b.level - a.level).slice(0, 30);
+}
+
+function theoreticalRating(mode) {
+  const topCharts = theoreticalTopCharts(mode);
+  return topCharts.length === 30 ? topCharts.reduce((sum, chart) => sum + chart.level, 0) / 30 + 0.5 : null;
 }
 
 function judgmentRequirement(chart, required) {
@@ -224,13 +228,34 @@ function renderRatingTier(mode, rating, modeRecords) {
   panel.hidden = false;
   const list = $('#rating-next-list');
   list.replaceChildren();
-  $('#rating-next-note').hidden = tierIndex === RATING_TIERS.length - 1;
   if (tierIndex === RATING_TIERS.length - 1) {
-    $('#rating-next-title').textContent = '최고 등급 프리즘 달성';
-    $('#rating-next-gap').textContent = '99% 이상';
-    $('#rating-next-detail').textContent = `현재 레이팅 ${rating.toFixed(2)} · 이론치 ${theory.toFixed(2)}`;
+    const remaining = Math.max(0, theory - rating);
+    $('#rating-next-title').textContent = remaining < 1e-9 ? '이론치 달성' : '이론치까지';
+    $('#rating-next-gap').textContent = remaining < 1e-9 ? '완료' : `+${(Math.ceil((remaining - 1e-10) * 100) / 100).toFixed(2)}`;
+    $('#rating-next-detail').textContent = `현재 ${rating.toFixed(2)} → 이론치 ${theory.toFixed(2)} · 상위 30개 채보 AP 기준`;
+    $('#rating-next-note').hidden = remaining < 1e-9;
+    $('#rating-next-note').textContent = '이론치에 포함될 수 있는 채보 중 아직 AP가 아닌 곡을 낮은 레벨부터 표시합니다.';
+    if (remaining < 1e-9) return;
+    const floor = theoreticalTopCharts(mode)[29].level;
+    const idealCandidates = ratingCandidates(mode, theory, modeRecords.slice(0, 30))
+      .filter(candidate => candidate.chart.level >= floor)
+      .sort((a, b) => a.chart.level - b.chart.level || Number(b.existing) - Number(a.existing) || b.gain - a.gain);
+    const seenTitles = new Set();
+    idealCandidates.forEach(candidate => {
+      if (list.children.length >= 3 || seenTitles.has(candidate.chart.title)) return;
+      seenTitles.add(candidate.chart.title);
+      const item = createElement('div', 'rating-next-item');
+      item.append(makeAlbum(list.children.length, candidate.chart));
+      const info = createElement('div', 'rating-next-song');
+      info.append(createElement('strong', '', candidate.chart.title),
+        createElement('span', '', `${candidate.chart.difficulty} · Lv.${candidate.chart.level} · ${candidate.existing ? '기존 기록 개선' : '새 채보 기록'}`));
+      item.append(info, createElement('b', '', 'AP 목표'));
+      list.append(item);
+    });
     return;
   }
+  $('#rating-next-note').hidden = false;
+  $('#rating-next-note').textContent = '낮은 곡 레벨부터 추천하며, 같은 레벨에서는 허용되는 GREAT가 많은 곡을 우선합니다. GOOD·BAD·MISS는 0개를 가정합니다.';
   const next = RATING_TIERS[tierIndex + 1];
   const target = theory * next.ratio;
   const gap = Math.max(0.01, Math.ceil((target - rating - 1e-10) * 100) / 100);
