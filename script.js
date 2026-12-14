@@ -258,7 +258,7 @@ function renderRecords() {
   });
 }
 
-function render() { renderSummary(); renderTopRecords(); renderDifficultyChart(); renderRecords(); }
+function render() { renderSummary(); renderTopRecords(); renderDifficultyChart(); renderRecords(); renderCatalog(); }
 function updateCatalogLevels() {
   const levels = [...new Set(catalogCharts.filter(chart => chart.difficulty === catalogDifficulty)
     .map(chart => chart.level))].sort((a, b) => b - a);
@@ -291,11 +291,26 @@ function renderCatalog() {
     container.append(createElement('div', 'empty-state', '검색 결과가 없어요.'));
     return;
   }
+  const recordedCharts = new Map(bestRecords().map(record =>
+    [`${record.title.trim().toLocaleLowerCase()}\u0000${record.difficulty}`, record]));
   const grid = createElement('div', 'catalog-grid');
   charts.forEach(chart => {
       const card = createElement('article', 'catalog-chart');
       const info = createElement('div', 'catalog-chart-info');
-      info.append(createElement('strong', '', chart.title), createElement('span', '', `${numberFormat.format(chart.notes)} 노트`));
+      const meta = createElement('div', 'catalog-chart-meta');
+      meta.append(createElement('span', '', `${numberFormat.format(chart.notes)} 노트`));
+      const record = recordedCharts.get(`${chart.title.trim().toLocaleLowerCase()}\u0000${chart.difficulty}`);
+      if (record) {
+        const penalty = record.judgments.great + record.judgments.good * 2 +
+          record.judgments.bad * 3 + record.judgments.miss * 4;
+        const ap = isAllPerfect(record);
+        const badge = createElement('span', `catalog-record-badge ${ap ? 'catalog-record-ap' : ''}`,
+          ap ? 'AP!' : `-${numberFormat.format(penalty)}`);
+        badge.title = ap ? '올 퍼펙트 기록' : `판정 감점 ${numberFormat.format(penalty)}점 (GREAT -1, GOOD -2, BAD -3, MISS -4)`;
+        badge.setAttribute('aria-label', badge.title);
+        meta.append(badge);
+      }
+      info.append(createElement('strong', '', chart.title), meta);
       const button = createElement('button', 'catalog-add', '기록 +');
       button.type = 'button';
       button.setAttribute('aria-label', `${chart.title} ${chart.difficulty} 기록 추가`);

@@ -122,6 +122,11 @@ html[data-theme="dark"] .ap-button{border-color:#32645d;background:#25433f;color
 .top-record-item .rank-medal{font-size:21px;line-height:1;filter:drop-shadow(0 2px 3px #0002)}
 .difficulty-row{grid-template-columns:62px minmax(0,1fr) 72px}
 .difficulty-row b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.catalog-chart-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.catalog-chart-info .catalog-record-badge{display:inline-flex;align-items:center;padding:2px 6px;border-radius:5px;background:#f1edff;color:#7962ba;font-size:10px;font-weight:900;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums}
+.catalog-chart-info .catalog-record-ap{background:#fff2de;color:#af6b19}
+html[data-theme="dark"] .catalog-chart-info .catalog-record-badge{background:#403558;color:#d4b9ff}
+html[data-theme="dark"] .catalog-chart-info .catalog-record-ap{background:#564127;color:#ffdc94}
 .guide-content{min-width:0;flex:1}
 .guide-notice{margin:10px 0 18px!important;font-weight:800;color:#527b83!important}
 .guide-steps{display:grid;gap:12px;margin:0;padding:0;list-style:none;counter-reset:rating-step}
