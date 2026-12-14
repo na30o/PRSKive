@@ -4,7 +4,10 @@ const DIFFICULTIES = ['EASY', 'NORMAL', 'HARD', 'EXPERT', 'MASTER', 'APPEND'];
 const COLORS = ['#65cfbf', '#80c9e4', '#f3c17b', '#a99aea', '#ed9fbf', '#7b8bbd'];
 const $ = (selector) => document.querySelector(selector);
 const numberFormat = new Intl.NumberFormat('ko-KR');
-let records = loadRecords();
+const legacyRecords = loadRecords();
+let records = [];
+let currentUser = null;
+let authVersion = 0;
 let catalogCharts = [];
 let catalogDifficulty = 'MASTER';
 let catalogLevel = null;
@@ -42,10 +45,31 @@ function isRecord(record) {
     (record.level === undefined || Number.isInteger(record.level));
 }
 
-function saveRecords() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); }
-  catch (error) { console.warn('기록을 저장하지 못했습니다.', error); alert('브라우저 저장 공간에 기록을 저장하지 못했습니다.'); }
+async function saveRecord(record) {
+  const { error } = await window.prskiveClient.from('play_records').upsert({
+    id: record.id, user_id: currentUser.id, record
+  }, { onConflict: 'user_id,id' });
+  if (error) throw error;
 }
+async function handleAuthState(user) {
+  const version = ++authVersion;
+  currentUser = user;
+  records = [];
+  if ($('#record-dialog').open) $('#record-dialog').close();
+  render();
+  $('#auth-panel').hidden = Boolean(user);
+  $('#signout-button').hidden = !user;
+  $('#auth-user-label').textContent = user?.email || '로그인 필요';
+  $('#import-records').hidden = true;
+  if (!user) return;
+  const { data, error } = await window.prskiveClient.from('play_records').select('record').eq('user_id', user.id);
+  if (version !== authVersion) return;
+  if (error) { $('#auth-panel').hidden = false; $('#auth-message').textContent = `기록을 불러오지 못했습니다: ${error.message}`; return; }
+  records = data.map(row => row.record).filter(isRecord);
+  render();
+  $('#import-records').hidden = !legacyRecords.length;
+}
+window.handleAuthState = handleAuthState;
 
 const JUDGMENTS = ['perfect', 'great', 'good', 'bad', 'miss'];
 function ratingFor(record) {
@@ -215,6 +239,7 @@ function renderCatalog() {
       button.type = 'button';
       button.setAttribute('aria-label', `${chart.title} ${chart.difficulty} 기록 추가`);
       button.addEventListener('click', () => {
+        if (!currentUser) { $('#auth-panel').scrollIntoView({ behavior: 'smooth' }); return; }
         openDialog();
         $('#song-difficulty').value = chart.difficulty;
         updateRecordLevels();
@@ -308,15 +333,18 @@ function openDialog(record) {
   $('#song-difficulty').focus();
 }
 
-function deleteRecord(id) {
+async function deleteRecord(id) {
   const record = records.find(item => item.id === id);
   if (!record || !confirm(`“${record.title}” 기록을 삭제할까요?`)) return;
+  const { error } = await window.prskiveClient.from('play_records').delete().eq('id', id).eq('user_id', currentUser.id);
+  if (error) { alert(`기록을 삭제하지 못했습니다: ${error.message}`); return; }
   records = records.filter(item => item.id !== id);
-  saveRecords(); render();
+  render();
 }
 
-function submitRecord(event) {
+async function submitRecord(event) {
   event.preventDefault();
+  if (!currentUser) { $('#form-error').textContent = '먼저 로그인해 주세요.'; $('#form-error').hidden = false; return; }
   const chart = catalogCharts.find(item => String(item.id) === $('#song-title').value);
   const title = chart?.title || ($('#record-id').value && $('#song-title').value.startsWith('legacy:') ? $('#song-title').value.slice(7) : '');
   const level = Number($('#song-level').value);
@@ -332,13 +360,29 @@ function submitRecord(event) {
   const id = $('#record-id').value;
   const nextRecord = { id: id || crypto.randomUUID(), title, difficulty: $('#song-difficulty').value,
     level, judgments, note: $('#song-note').value.trim() };
+  try { await saveRecord(nextRecord); }
+  catch (error) { $('#form-error').textContent = `기록을 저장하지 못했습니다: ${error.message}`; $('#form-error').hidden = false; return; }
   if (id) records = records.map(record => record.id === id ? nextRecord : record);
   else records.unshift(nextRecord);
-  saveRecords(); render(); $('#record-dialog').close();
+  render(); $('#record-dialog').close();
 }
 
-$('#add-record-top').addEventListener('click', () => openDialog());
-$('#add-record-section').addEventListener('click', () => openDialog());
+function requestRecordDialog() { if (currentUser) openDialog(); else $('#auth-panel').scrollIntoView({ behavior: 'smooth' }); }
+$('#add-record-top').addEventListener('click', requestRecordDialog);
+$('#add-record-section').addEventListener('click', requestRecordDialog);
+$('#import-records').addEventListener('click', async () => {
+  if (!currentUser || !confirm(`이 브라우저의 기존 기록 ${legacyRecords.length}개를 현재 계정으로 가져올까요?`)) return;
+  const { error } = await window.prskiveClient.from('play_records').upsert(legacyRecords.map(record => ({
+    id: record.id, user_id: currentUser.id, record
+  })), { onConflict: 'user_id,id' });
+  if (error) { alert(`기록을 가져오지 못했습니다: ${error.message}`); return; }
+  localStorage.removeItem(STORAGE_KEY);
+  legacyRecords.length = 0;
+  $('#import-records').hidden = true;
+  const { data } = await window.prskiveClient.from('play_records').select('record').eq('user_id', currentUser.id);
+  records = (data || []).map(row => row.record).filter(isRecord);
+  render();
+});
 $('#close-dialog').addEventListener('click', () => $('#record-dialog').close());
 $('#cancel-dialog').addEventListener('click', () => $('#record-dialog').close());
 $('#record-dialog').addEventListener('click', event => { if (event.target === $('#record-dialog')) $('#record-dialog').close(); });
