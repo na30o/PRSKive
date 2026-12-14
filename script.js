@@ -8,6 +8,7 @@ let records = loadRecords();
 let selectedStars = 0;
 let catalogCharts = [];
 let catalogDifficulty = 'MASTER';
+let catalogLevel = null;
 
 function applyTheme(theme, persist = false) {
   const dark = theme === 'dark';
@@ -164,29 +165,40 @@ function renderRecords() {
 }
 
 function render() { renderSummary(); renderTopRecords(); renderDifficultyChart(); renderRecords(); }
+function updateCatalogLevels() {
+  const levels = [...new Set(catalogCharts.filter(chart => chart.difficulty === catalogDifficulty)
+    .map(chart => chart.level))].sort((a, b) => b - a);
+  const select = $('#catalog-level');
+  const placeholder = createElement('option', '', '레벨 선택');
+  placeholder.value = '';
+  select.replaceChildren(placeholder, ...levels.map(level => createElement('option', '', `Lv.${level}`)));
+  levels.forEach((level, index) => { select.options[index + 1].value = String(level); });
+  catalogLevel = null;
+  select.disabled = !levels.length;
+  select.value = '';
+}
 function renderCatalog() {
   if (!catalogCharts.length) return;
+  if (catalogLevel === null) {
+    $('#catalog-count').textContent = '';
+    $('#catalog-status').textContent = `${catalogDifficulty}에서 볼 레벨을 선택해 주세요.`;
+    $('#catalog-list').replaceChildren();
+    return;
+  }
   const query = $('#catalog-search').value.trim().toLocaleLowerCase();
   const charts = catalogCharts.filter(chart => chart.difficulty === catalogDifficulty &&
-    chart.title.toLocaleLowerCase().includes(query));
+    chart.level === catalogLevel && chart.title.toLocaleLowerCase().includes(query))
+    .sort((a, b) => a.title.localeCompare(b.title, 'ja'));
   $('#catalog-count').textContent = `${charts.length}개 채보`;
-  $('#catalog-status').textContent = `${catalogDifficulty} · ${charts.length}개 채보`;
+  $('#catalog-status').textContent = `${catalogDifficulty} · Lv.${catalogLevel} · ${charts.length}개 채보`;
   const container = $('#catalog-list');
   container.replaceChildren();
   if (!charts.length) {
     container.append(createElement('div', 'empty-state', '검색 결과가 없어요.'));
     return;
   }
-  const groups = new Map();
+  const grid = createElement('div', 'catalog-grid');
   charts.forEach(chart => {
-    if (!groups.has(chart.level)) groups.set(chart.level, []);
-    groups.get(chart.level).push(chart);
-  });
-  [...groups.keys()].sort((a, b) => b - a).forEach(level => {
-    const section = createElement('section', 'catalog-level');
-    section.append(createElement('h3', '', `Lv.${level} · ${groups.get(level).length}곡`));
-    const grid = createElement('div', 'catalog-grid');
-    groups.get(level).sort((a, b) => a.title.localeCompare(b.title, 'ja')).forEach(chart => {
       const card = createElement('article', 'catalog-chart');
       const info = createElement('div', 'catalog-chart-info');
       info.append(createElement('strong', '', chart.title), createElement('span', '', `${numberFormat.format(chart.notes)} 노트`));
@@ -204,10 +216,8 @@ function renderCatalog() {
       });
       card.append(info, button);
       grid.append(card);
-    });
-    section.append(grid);
-    container.append(section);
   });
+  container.append(grid);
 }
 async function loadCatalog() {
   const base = 'https://raw.githubusercontent.com/Sekai-World/sekai-master-db-diff/master/';
@@ -226,6 +236,7 @@ async function loadCatalog() {
         [{ id: chart.id, title: music.title, difficulty, level: chart.playLevel, notes: chart.totalNoteCount }] : [];
     });
     if (!catalogCharts.length) throw new Error('표시할 채보가 없습니다');
+    updateCatalogLevels();
     renderCatalog();
   } catch (error) {
     console.warn('일본판 곡 목록을 불러오지 못했습니다.', error);
@@ -305,6 +316,12 @@ $('#catalog-tabs').addEventListener('click', event => {
   if (!button) return;
   catalogDifficulty = button.dataset.difficulty;
   $('#catalog-tabs').querySelectorAll('button').forEach(tab => tab.classList.toggle('selected', tab === button));
+  $('#catalog-search').value = '';
+  updateCatalogLevels();
+  renderCatalog();
+});
+$('#catalog-level').addEventListener('change', event => {
+  catalogLevel = event.target.value ? Number(event.target.value) : null;
   renderCatalog();
 });
 $('#catalog-search').addEventListener('input', renderCatalog);

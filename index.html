@@ -14,7 +14,7 @@
       }
     </script>
     <link rel="stylesheet" href="./styles.css?v=dark-mode-1" />
-    <script src="./script.js?v=catalog-1" defer></script>
+    <script src="./script.js?v=catalog-2" defer></script>
   </head>
   <body>
     <div class="app-shell">
@@ -89,7 +89,7 @@
 
           <section class="records-section" id="difficulty-table">
             <div class="section-header"><div><span class="section-kicker">JP MUSIC CATALOG</span><h2>일본판 난이도표 <span id="catalog-count"></span></h2><p>곡별 공식 표시 레벨과 노트 수를 확인하고 플레이 기록을 추가하세요.</p></div></div>
-            <div class="catalog-controls"><div class="catalog-tabs" id="catalog-tabs" role="group" aria-label="채보 난이도"><button type="button" data-difficulty="EASY">EASY</button><button type="button" data-difficulty="NORMAL">NORMAL</button><button type="button" data-difficulty="HARD">HARD</button><button type="button" data-difficulty="EXPERT">EXPERT</button><button type="button" data-difficulty="MASTER" class="selected">MASTER</button><button type="button" data-difficulty="APPEND">APPEND</button></div><label class="search-box"><span aria-hidden="true">⌕</span><input id="catalog-search" type="search" placeholder="곡 제목 검색" aria-label="난이도표 곡 제목 검색" /></label></div>
+            <div class="catalog-controls"><div class="catalog-tabs" id="catalog-tabs" role="group" aria-label="채보 난이도"><button type="button" data-difficulty="EASY">EASY</button><button type="button" data-difficulty="NORMAL">NORMAL</button><button type="button" data-difficulty="HARD">HARD</button><button type="button" data-difficulty="EXPERT">EXPERT</button><button type="button" data-difficulty="MASTER" class="selected">MASTER</button><button type="button" data-difficulty="APPEND">APPEND</button></div><div class="catalog-filters"><label class="catalog-level-filter">레벨 <select id="catalog-level" aria-label="곡 레벨 선택" disabled><option>불러오는 중</option></select></label><label class="search-box"><span aria-hidden="true">⌕</span><input id="catalog-search" type="search" placeholder="선택한 레벨에서 검색" aria-label="난이도표 곡 제목 검색" /></label></div></div>
             <p class="catalog-status" id="catalog-status" role="status">일본판 곡 목록을 불러오는 중입니다.</p>
             <div id="catalog-list" class="catalog-list"></div>
             <p class="catalog-source">자료: <a href="https://github.com/Sekai-World/sekai-master-db-diff" target="_blank" rel="noopener noreferrer">Sekai World 일본판 데이터</a> · 게임 업데이트와 반영 시점이 다를 수 있습니다.</p>
