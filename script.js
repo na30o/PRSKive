@@ -113,8 +113,14 @@ function renderSummary() {
   $('#rating-mode-description').textContent = `${mode === null ? '모든 난이도' : mode}의 최고 기록 중 상위 30개 채보 평균`;
   $('#rating-value').textContent = rating === null ? '—' : rating.toFixed(2);
   $('#rating-progress-label').textContent = rating === null ? `기록 ${Math.min(modeRecords.length, 30)}/30개 · 30개를 채우면 표시` : '30/30개 채보 완료';
-  const nextLabel = RATING_MODES[(ratingModeIndex + 1) % RATING_MODES.length] || '통합';
-  $('#rating-switch').setAttribute('aria-label', `${nextLabel} 레이팅 보기`);
+  const ratingSwitch = $('#rating-switch');
+  ratingSwitch.style.setProperty('--active-index', ratingModeIndex);
+  ratingSwitch.dataset.ratingMode = mode || 'ALL';
+  ratingSwitch.querySelectorAll('[data-rating-mode]').forEach(button => {
+    const selected = Number(button.dataset.ratingMode) === ratingModeIndex;
+    button.classList.toggle('selected', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
   $('#song-count').innerHTML = `${records.length}<span>곡</span>`;
   $('#record-heading-count').textContent = records.length;
   $('#rated-count').innerHTML = `${best.length}<span>개</span>`;
@@ -405,7 +411,12 @@ $('#record-form').addEventListener('submit', submitRecord);
 $('#search-input').addEventListener('input', renderRecords);
 $('#difficulty-filter').addEventListener('change', renderRecords);
 $('#theme-toggle').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true));
-$('#rating-switch').addEventListener('click', () => { ratingModeIndex = (ratingModeIndex + 1) % RATING_MODES.length; renderSummary(); });
+$('#rating-switch').addEventListener('click', event => {
+  const button = event.target.closest('[data-rating-mode]');
+  if (!button) return;
+  ratingModeIndex = Number(button.dataset.ratingMode);
+  renderSummary();
+});
 $('#catalog-tabs').addEventListener('click', event => {
   const button = event.target.closest('button[data-difficulty]');
   if (!button) return;
