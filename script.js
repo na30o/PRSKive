@@ -5,7 +5,6 @@ const COLORS = ['#65cfbf', '#80c9e4', '#f3c17b', '#a99aea', '#ed9fbf', '#7b8bbd'
 const $ = (selector) => document.querySelector(selector);
 const numberFormat = new Intl.NumberFormat('ko-KR');
 let records = loadRecords();
-let selectedStars = 0;
 let catalogCharts = [];
 let catalogDifficulty = 'MASTER';
 let catalogLevel = null;
@@ -40,8 +39,7 @@ function loadRecords() {
 function isRecord(record) {
   return record && typeof record.id === 'string' && typeof record.title === 'string' &&
     DIFFICULTIES.includes(record.difficulty) &&
-    (record.score === undefined || (Number.isInteger(record.score) && record.score >= 0)) &&
-    Number.isInteger(record.stars) && record.stars >= 1 && record.stars <= 5;
+    (record.level === undefined || Number.isInteger(record.level));
 }
 
 function saveRecords() {
@@ -79,8 +77,7 @@ function renderSummary() {
   $('#rating-value').textContent = rating === null ? '—' : rating.toFixed(2);
   $('#song-count').innerHTML = `${records.length}<span>곡</span>`;
   $('#record-heading-count').textContent = records.length;
-  const average = records.length ? records.reduce((sum, r) => sum + r.stars, 0) / records.length : 0;
-  $('#star-average').innerHTML = `${average.toFixed(1)}<span>/ 5</span>`;
+  $('#rated-count').innerHTML = `${bestRecords().length}<span>개</span>`;
 }
 
 function createElement(tag, className, textValue) {
@@ -152,7 +149,7 @@ function renderRecords() {
     info.append(createElement('strong', '', record.title), createElement('p', '', record.note || '남긴 메모가 없어요.'));
     const score = createElement('div', 'record-score');
     const rating = ratingFor(record);
-    score.append(createElement('strong', '', rating === null ? '판정 미입력' : `레이팅 ${rating.toFixed(2)}`), createElement('span', '', '★'.repeat(record.stars) + '☆'.repeat(5 - record.stars)));
+    score.append(createElement('strong', '', rating === null ? '판정 미입력' : `레이팅 ${rating.toFixed(2)}`));
     const actions = createElement('div', 'record-actions');
     const edit = createElement('button', 'icon-button', '✎'); edit.type = 'button'; edit.title = '기록 수정'; edit.setAttribute('aria-label', `${record.title} 수정`);
     edit.addEventListener('click', () => openDialog(record));
@@ -207,12 +204,12 @@ function renderCatalog() {
       button.setAttribute('aria-label', `${chart.title} ${chart.difficulty} 기록 추가`);
       button.addEventListener('click', () => {
         openDialog();
-        $('#song-title').value = chart.title;
         $('#song-difficulty').value = chart.difficulty;
+        updateRecordLevels();
         $('#song-level').value = chart.level;
-        $('#catalog-note-count').textContent = `이 채보의 전체 노트 수: ${numberFormat.format(chart.notes)}개. 판정 개수의 합이 이 값과 일치해야 합니다.`;
-        $('#catalog-note-count').dataset.notes = String(chart.notes);
-        $('#catalog-note-count').hidden = false;
+        updateRecordSongs();
+        $('#song-title').value = String(chart.id);
+        setRecordNoteCount(chart);
       });
       card.append(info, button);
       grid.append(card);
@@ -236,6 +233,7 @@ async function loadCatalog() {
         [{ id: chart.id, title: music.title, difficulty, level: chart.playLevel, notes: chart.totalNoteCount }] : [];
     });
     if (!catalogCharts.length) throw new Error('표시할 채보가 없습니다');
+    if ($('#record-dialog').open) { updateRecordLevels(); updateRecordSongs(); }
     updateCatalogLevels();
     renderCatalog();
   } catch (error) {
@@ -243,13 +241,31 @@ async function loadCatalog() {
     $('#catalog-status').textContent = '곡 목록을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침해 주세요.';
   }
 }
-function setStars(value) {
-  selectedStars = value;
-  document.querySelectorAll('#star-picker button').forEach(button => {
-    button.classList.toggle('selected', Number(button.dataset.star) <= value);
-    button.setAttribute('aria-pressed', String(Number(button.dataset.star) === value));
-  });
-  $('#star-label').textContent = value ? `${value} / 5점` : '별점을 선택하세요';
+function updateRecordLevels(selected = '') {
+  const levels = [...new Set(catalogCharts.filter(chart => chart.difficulty === $('#song-difficulty').value).map(chart => chart.level))].sort((a, b) => b - a);
+  const select = $('#song-level');
+  select.replaceChildren(new Option('레벨 선택', ''), ...levels.map(level => new Option(`Lv.${level}`, String(level))));
+  select.value = String(selected);
+}
+function updateRecordSongs(selectedTitle = '') {
+  const level = Number($('#song-level').value);
+  const charts = catalogCharts.filter(chart => chart.difficulty === $('#song-difficulty').value && chart.level === level)
+    .sort((a, b) => a.title.localeCompare(b.title, 'ja'));
+  const select = $('#song-title');
+  select.replaceChildren(new Option(charts.length ? '곡 선택' : '난이도와 레벨을 먼저 선택하세요', ''),
+    ...charts.map(chart => new Option(chart.title, String(chart.id))));
+  if (selectedTitle && !charts.some(chart => chart.title === selectedTitle)) {
+    select.add(new Option(`${selectedTitle} (기존 기록)`, `legacy:${selectedTitle}`));
+  }
+  select.disabled = !charts.length;
+  if (selectedTitle && !charts.length) select.disabled = false;
+  select.value = String(charts.find(chart => chart.title === selectedTitle)?.id || (selectedTitle ? `legacy:${selectedTitle}` : ''));
+  $('#catalog-note-count').hidden = true;
+}
+function setRecordNoteCount(chart) {
+  $('#catalog-note-count').textContent = `전체 노트 수: ${numberFormat.format(chart.notes)}개. 판정 개수의 합을 맞춰 주세요.`;
+  $('#catalog-note-count').dataset.notes = String(chart.notes);
+  $('#catalog-note-count').hidden = false;
 }
 
 function openDialog(record) {
@@ -258,15 +274,15 @@ function openDialog(record) {
   $('#catalog-note-count').hidden = true;
   $('#record-id').value = record?.id || '';
   $('#dialog-title').textContent = record ? '기록 수정' : '새 기록 추가';
-  $('#song-title').value = record?.title || '';
   $('#song-difficulty').value = record?.difficulty || 'EXPERT';
-  $('#song-level').value = record?.level ?? '';
+  updateRecordLevels(record?.level ?? '');
+  updateRecordSongs(record?.title || '');
+  const selectedChart = catalogCharts.find(chart => String(chart.id) === $('#song-title').value);
+  if (selectedChart) setRecordNoteCount(selectedChart);
   JUDGMENTS.forEach(key => { $(`#judgment-${key}`).value = record?.judgments?.[key] ?? 0; });
-  $('#song-score').value = record?.score ?? '';
   $('#song-note').value = record?.note || '';
-  setStars(record?.stars || 0);
   $('#record-dialog').showModal();
-  $('#song-title').focus();
+  $('#song-difficulty').focus();
 }
 
 function deleteRecord(id) {
@@ -278,9 +294,8 @@ function deleteRecord(id) {
 
 function submitRecord(event) {
   event.preventDefault();
-  const title = $('#song-title').value.trim();
-  const scoreText = $('#song-score').value.trim();
-  const score = scoreText ? Number(scoreText) : undefined;
+  const chart = catalogCharts.find(item => String(item.id) === $('#song-title').value);
+  const title = chart?.title || ($('#record-id').value && $('#song-title').value.startsWith('legacy:') ? $('#song-title').value.slice(7) : '');
   const level = Number($('#song-level').value);
   const judgments = Object.fromEntries(JUDGMENTS.map(key => [key, Number($(`#judgment-${key}`).value)]));
   const noteCount = Number($('#catalog-note-count').dataset.notes);
@@ -290,12 +305,10 @@ function submitRecord(event) {
   else if (JUDGMENTS.some(key => $(`#judgment-${key}`).value.trim() === '' || !Number.isSafeInteger(judgments[key]) || judgments[key] < 0)) error = '각 판정 개수를 0 이상의 정수로 입력해 주세요.';
   else if (!JUDGMENTS.some(key => judgments[key] > 0)) error = '판정 개수 중 하나 이상을 입력해 주세요.';
   else if (!$('#catalog-note-count').hidden && JUDGMENTS.reduce((sum, key) => sum + judgments[key], 0) !== noteCount) error = `판정 개수의 합을 ${numberFormat.format(noteCount)}개로 맞춰 주세요.`;
-  else if (scoreText && (!Number.isInteger(score) || score < 0 || score > 99999999)) error = '원점수를 0~99,999,999 사이의 정수로 입력해 주세요.';
-  else if (!selectedStars) error = '별점을 선택해 주세요.';
   if (error) { $('#form-error').textContent = error; $('#form-error').hidden = false; return; }
   const id = $('#record-id').value;
   const nextRecord = { id: id || crypto.randomUUID(), title, difficulty: $('#song-difficulty').value,
-    level, judgments, ...(score === undefined ? {} : { score }), stars: selectedStars, note: $('#song-note').value.trim() };
+    level, judgments, note: $('#song-note').value.trim() };
   if (id) records = records.map(record => record.id === id ? nextRecord : record);
   else records.unshift(nextRecord);
   saveRecords(); render(); $('#record-dialog').close();
@@ -306,7 +319,13 @@ $('#add-record-section').addEventListener('click', () => openDialog());
 $('#close-dialog').addEventListener('click', () => $('#record-dialog').close());
 $('#cancel-dialog').addEventListener('click', () => $('#record-dialog').close());
 $('#record-dialog').addEventListener('click', event => { if (event.target === $('#record-dialog')) $('#record-dialog').close(); });
-$('#star-picker').addEventListener('click', event => { const button = event.target.closest('button[data-star]'); if (button) setStars(Number(button.dataset.star)); });
+$('#song-difficulty').addEventListener('change', () => { updateRecordLevels(); updateRecordSongs(); });
+$('#song-level').addEventListener('change', () => updateRecordSongs());
+$('#song-title').addEventListener('change', () => {
+  const chart = catalogCharts.find(item => String(item.id) === $('#song-title').value);
+  if (chart) setRecordNoteCount(chart);
+  else $('#catalog-note-count').hidden = true;
+});
 $('#record-form').addEventListener('submit', submitRecord);
 $('#search-input').addEventListener('input', renderRecords);
 $('#difficulty-filter').addEventListener('change', renderRecords);

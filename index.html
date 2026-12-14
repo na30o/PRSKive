@@ -14,7 +14,7 @@
       }
     </script>
     <link rel="stylesheet" href="./styles.css?v=catalog-3" />
-    <script src="./script.js?v=catalog-2" defer></script>
+    <script src="./script.js?v=record-3" defer></script>
   </head>
   <body>
     <div class="app-shell">
@@ -65,7 +65,7 @@
             </article>
             <div class="stat-stack">
               <article class="stat-card"><div class="stat-icon mint">♫</div><div><span>기록한 곡</span><strong id="song-count">0<span>곡</span></strong></div><span class="stat-arrow">↗</span></article>
-              <article class="stat-card"><div class="stat-icon violet">★</div><div><span>평균 별점</span><strong id="star-average">0.0<span>/ 5</span></strong></div><span class="stat-arrow">↗</span></article>
+              <article class="stat-card"><div class="stat-icon violet">✦</div><div><span>레이팅 반영 채보</span><strong id="rated-count">0<span>개</span></strong></div><span class="stat-arrow">↗</span></article>
             </div>
           </section>
 
@@ -95,7 +95,7 @@
             <p class="catalog-source">자료: <a href="https://github.com/Sekai-World/sekai-master-db-diff" target="_blank" rel="noopener noreferrer">Sekai World 일본판 데이터</a> · 게임 업데이트와 반영 시점이 다를 수 있습니다.</p>
           </section>
 
-          <section class="guide-panel" id="rating-guide"><div class="guide-icon">?</div><div><span class="section-kicker">RATING GUIDE</span><h2>레이팅은 어떻게 계산하나요?</h2><p><strong>판정 정확도</strong> = (PERFECT + GREAT × 0.7 + GOOD × 0.4 + BAD × 0.2) ÷ 전체 노트 수. 곡별 레이팅은 곡 레벨 × 판정 정확도²이며, 올 퍼펙트에는 0.5를 더합니다. 같은 곡·난이도에서는 최고 기록만 선택하고, 상위 10개 채보의 평균을 표시합니다. 게임 원점수·별점·메모는 계산에 포함되지 않는 PRSKive 비공식 지표입니다. 기존 원점수 기록은 판정 정보를 추가하면 레이팅에 반영됩니다.</p></div></section>
+          <section class="guide-panel" id="rating-guide"><div class="guide-icon">?</div><div><span class="section-kicker">RATING GUIDE</span><h2>레이팅은 어떻게 계산하나요?</h2><p><strong>판정 정확도</strong> = (PERFECT + GREAT × 0.7 + GOOD × 0.4 + BAD × 0.2) ÷ 전체 노트 수. 곡별 레이팅은 곡 레벨 × 판정 정확도²이며, 올 퍼펙트에는 0.5를 더합니다. 같은 곡·난이도에서는 최고 기록만 선택하고, 상위 10개 채보의 평균을 표시합니다. 한 줄 메모는 계산에 포함되지 않는 PRSKive 비공식 지표입니다.</p></div></section>
           <footer>PRSKive <span>·</span> 개인 기록용 비공식 팬 페이지</footer>
         </div>
       </main>
@@ -105,12 +105,10 @@
       <form id="record-form" novalidate>
         <div class="dialog-head"><div><span class="section-kicker">PLAY LOG</span><h2 id="dialog-title">새 기록 추가</h2></div><button class="icon-button" type="button" id="close-dialog" aria-label="닫기">×</button></div>
         <input type="hidden" id="record-id" />
-        <label class="field">곡 제목 <input id="song-title" name="songTitle" type="text" maxlength="80" placeholder="곡 제목을 입력하세요" required /></label>
-        <div class="field-row"><label class="field">난이도 <select id="song-difficulty" name="difficulty"><option>EASY</option><option>NORMAL</option><option>HARD</option><option selected>EXPERT</option><option>MASTER</option><option>APPEND</option></select></label><label class="field">곡 레벨 <input id="song-level" name="level" type="number" inputmode="numeric" min="1" max="50" step="1" placeholder="예: 30" required /></label></div>
+        <div class="field-row"><label class="field">난이도 <select id="song-difficulty" name="difficulty"><option>EASY</option><option>NORMAL</option><option>HARD</option><option selected>EXPERT</option><option>MASTER</option><option>APPEND</option></select></label><label class="field">곡 레벨 <select id="song-level" name="level" required><option value="">레벨 선택</option></select></label></div>
+        <label class="field">곡 선택 <select id="song-title" name="songTitle" required disabled><option value="">난이도와 레벨을 먼저 선택하세요</option></select></label>
         <div class="judgment-grid"><label class="field">PERFECT <input id="judgment-perfect" type="number" inputmode="numeric" min="0" step="1" value="0" required /></label><label class="field">GREAT <input id="judgment-great" type="number" inputmode="numeric" min="0" step="1" value="0" required /></label><label class="field">GOOD <input id="judgment-good" type="number" inputmode="numeric" min="0" step="1" value="0" required /></label><label class="field">BAD <input id="judgment-bad" type="number" inputmode="numeric" min="0" step="1" value="0" required /></label><label class="field">MISS <input id="judgment-miss" type="number" inputmode="numeric" min="0" step="1" value="0" required /></label></div>
         <p id="catalog-note-count" class="catalog-note-count" hidden></p>
-        <label class="field">게임 원점수 (선택, 레이팅과 무관) <input id="song-score" name="score" type="number" inputmode="numeric" min="0" max="99999999" step="1" placeholder="기존 기록용" /></label>
-        <fieldset class="star-field"><legend>나의 평가</legend><div id="star-picker" class="star-picker" role="group" aria-label="별점 선택"><button type="button" data-star="1" aria-label="1점">★</button><button type="button" data-star="2" aria-label="2점">★</button><button type="button" data-star="3" aria-label="3점">★</button><button type="button" data-star="4" aria-label="4점">★</button><button type="button" data-star="5" aria-label="5점">★</button></div><small id="star-label">별점을 선택하세요</small></fieldset>
         <label class="field">한 줄 메모 <textarea id="song-note" name="note" maxlength="180" rows="3" placeholder="이 곡을 플레이한 기억을 남겨 보세요"></textarea></label>
         <p id="form-error" class="form-error" role="alert" hidden></p>
         <div class="dialog-actions"><button class="text-btn" type="button" id="cancel-dialog">취소</button><button class="primary-btn" type="submit">기록 저장</button></div>
