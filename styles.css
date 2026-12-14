@@ -93,6 +93,10 @@ html[data-theme="dark"] .catalog-level-filter select{color:#d7e1f0}
 html[data-theme="dark"] .catalog-level-icon{background:#25433f;color:#7ce1d1}
 html[data-theme="dark"] .catalog-add{background:#25433f;color:#7ce1d1}
 .judgment-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.judgment-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 10px;color:#677087;font-size:11px}
+.ap-button{border:1px solid #b9eee4;border-radius:8px;background:#e9faf7;color:#269f92;padding:7px 10px;font-size:11px;font-weight:900}
+.ap-button:hover{background:#d6f5ee}
+html[data-theme="dark"] .ap-button{border-color:#32645d;background:#25433f;color:#7ce1d1}
 .judgment-grid .field{min-width:0}
 @media(max-width:620px){.judgment-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){.catalog-tabs{width:100%}.catalog-filters{flex-wrap:wrap}.catalog-level-filter,.catalog-controls .search-box{width:100%}}

@@ -267,6 +267,17 @@ function setRecordNoteCount(chart) {
   $('#catalog-note-count').dataset.notes = String(chart.notes);
   $('#catalog-note-count').hidden = false;
 }
+function fillAllPerfect() {
+  const chart = catalogCharts.find(item => String(item.id) === $('#song-title').value);
+  if (!chart) {
+    $('#form-error').textContent = '먼저 곡을 선택해 주세요.';
+    $('#form-error').hidden = false;
+    $('#song-title').focus();
+    return;
+  }
+  JUDGMENTS.forEach(key => { $(`#judgment-${key}`).value = key === 'perfect' ? chart.notes : 0; });
+  $('#form-error').hidden = true;
+}
 
 function openDialog(record) {
   $('#record-form').reset();
@@ -326,6 +337,7 @@ $('#song-title').addEventListener('change', () => {
   if (chart) setRecordNoteCount(chart);
   else $('#catalog-note-count').hidden = true;
 });
+$('#fill-ap').addEventListener('click', fillAllPerfect);
 $('#record-form').addEventListener('submit', submitRecord);
 $('#search-input').addEventListener('input', renderRecords);
 $('#difficulty-filter').addEventListener('change', renderRecords);
