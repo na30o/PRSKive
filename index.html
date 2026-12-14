@@ -13,11 +13,11 @@
         document.documentElement.dataset.theme = 'light';
       }
     </script>
-    <link rel="stylesheet" href="./styles.css?v=difficulty-progress-1" />
+    <link rel="stylesheet" href="./styles.css?v=page-jump-1" />
     <script src="./supabase-config.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="./auth.js" defer></script>
-    <script src="./script.js?v=difficulty-progress-1" defer></script>
+    <script src="./script.js?v=page-jump-1" defer></script>
   </head>
   <body>
     <div class="app-shell">
@@ -90,7 +90,7 @@
             <div class="section-header"><div><span class="section-kicker">MY COLLECTION</span><h2>플레이 기록 <span id="record-heading-count">0</span></h2></div><button class="secondary-btn" type="button" id="add-record-section">＋ 기록 추가</button></div>
             <div class="records-toolbar"><label class="search-box"><span aria-hidden="true">⌕</span><input id="search-input" type="search" placeholder="곡 제목 검색" aria-label="곡 제목 검색" /></label><div class="record-controls"><label class="filter-label">난이도 <select id="difficulty-filter"><option value="all">전체</option><option value="EASY">EASY</option><option value="NORMAL">NORMAL</option><option value="HARD">HARD</option><option value="EXPERT">EXPERT</option><option value="MASTER">MASTER</option><option value="APPEND">APPEND</option></select></label><label class="filter-label">레벨 <select id="record-level-filter"><option value="all">전체</option></select></label><label class="filter-label">정렬 <select id="record-sort"><option value="newest">최신순</option><option value="level-desc">레벨 높은순</option><option value="level-asc">레벨 낮은순</option></select></label></div></div>
             <div id="records-list" class="records-list"></div>
-            <nav class="record-pagination" id="record-pagination" aria-label="플레이 기록 페이지" hidden><button type="button" id="record-prev">이전</button><span id="record-page-status" aria-live="polite"></span><button type="button" id="record-next">다음</button></nav>
+            <nav class="record-pagination" id="record-pagination" aria-label="플레이 기록 페이지" hidden><button type="button" id="record-prev">이전</button><label class="record-page-jump">페이지 <select id="record-page-select" aria-label="이동할 페이지"></select></label><span id="record-page-status" aria-live="polite"></span><button type="button" id="record-next">다음</button></nav>
           </section>
 
           <section class="records-section" id="difficulty-table">

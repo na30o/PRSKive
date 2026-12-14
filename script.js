@@ -221,6 +221,11 @@ function renderRecords() {
   recordPage = Math.min(Math.max(recordPage, 1), Math.max(pageCount, 1));
   const pagination = $('#record-pagination');
   pagination.hidden = pageCount <= 1;
+  const pageSelect = $('#record-page-select');
+  if (pageSelect.options.length !== pageCount) {
+    pageSelect.replaceChildren(...Array.from({ length: pageCount }, (_, index) => new Option(String(index + 1), String(index + 1))));
+  }
+  pageSelect.value = String(recordPage);
   $('#record-page-status').textContent = `${recordPage} / ${pageCount} 페이지 · ${filtered.length}개`;
   $('#record-prev').disabled = recordPage === 1;
   $('#record-next').disabled = recordPage === pageCount;
@@ -496,6 +501,7 @@ $('#record-level-filter').addEventListener('change', () => { recordPage = 1; ren
 $('#record-sort').addEventListener('change', () => { recordPage = 1; renderRecords(); });
 $('#record-prev').addEventListener('click', () => { recordPage--; renderRecords(); });
 $('#record-next').addEventListener('click', () => { recordPage++; renderRecords(); });
+$('#record-page-select').addEventListener('change', event => { recordPage = Number(event.target.value); renderRecords(); });
 $('#theme-toggle').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true));
 $('#rating-switch').addEventListener('click', event => {
   const button = event.target.closest('[data-rating-mode]');
