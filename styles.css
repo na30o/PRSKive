@@ -60,3 +60,7 @@ html[data-theme="dark"] .star-field small{color:#aebacc}
 html[data-theme="dark"] .text-btn{background:#303b4e;color:#ced8e7}
 html[data-theme="dark"] .form-error{color:#ff8798}
 @media(max-width:420px){.status-label,.status-dot{display:none}.topbar-actions{gap:5px}.avatar{margin-left:0}}
+/* Judgment counts stay readable in the record dialog at narrow widths. */
+.judgment-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.judgment-grid .field{min-width:0}
+@media(max-width:620px){.judgment-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

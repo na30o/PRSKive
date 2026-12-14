@@ -1,11 +1,11 @@
 const STORAGE_KEY = 'sekai-note-records-v1';
 const THEME_KEY = 'prskive-theme';
 const DEMO_RECORDS = [
-  { id: 'demo-1', title: '데모 곡 01', difficulty: 'MASTER', score: 986540, stars: 5, note: '후반 패턴이 특히 즐거웠던 곡이에요.' },
-  { id: 'demo-2', title: '데모 곡 02', difficulty: 'EXPERT', score: 964320, stars: 4, note: '다음에는 더 높은 점수를 노려 보기!' },
-  { id: 'demo-3', title: '데모 곡 03', difficulty: 'HARD', score: 941200, stars: 4, note: '리듬이 마음에 들어요.' },
-  { id: 'demo-4', title: '데모 곡 04', difficulty: 'MASTER', score: 912780, stars: 5, note: '연습할수록 재미있는 곡.' },
-  { id: 'demo-5', title: '데모 곡 05', difficulty: 'NORMAL', score: 887900, stars: 3, note: '가볍게 플레이하기 좋아요.' },
+  { id: 'demo-1', title: '데모 곡 01', difficulty: 'MASTER', level: 30, judgments: { perfect: 890, great: 43, good: 3, bad: 1, miss: 0 }, stars: 5, note: '후반 패턴이 특히 즐거웠던 곡이에요.' },
+  { id: 'demo-2', title: '데모 곡 02', difficulty: 'EXPERT', level: 26, judgments: { perfect: 720, great: 21, good: 0, bad: 0, miss: 0 }, stars: 4, note: '풀 콤보를 달성했어요!' },
+  { id: 'demo-3', title: '데모 곡 03', difficulty: 'HARD', level: 20, judgments: { perfect: 610, great: 0, good: 0, bad: 0, miss: 0 }, stars: 4, note: '올 퍼펙트!' },
+  { id: 'demo-4', title: '데모 곡 04', difficulty: 'MASTER', level: 32, judgments: { perfect: 900, great: 67, good: 10, bad: 4, miss: 8 }, stars: 5, note: '연습할수록 재미있는 곡.' },
+  { id: 'demo-5', title: '데모 곡 05', difficulty: 'NORMAL', level: 12, judgments: { perfect: 310, great: 12, good: 0, bad: 0, miss: 0 }, stars: 3, note: '가볍게 플레이하기 좋아요.' },
 ];
 const DIFFICULTIES = ['EASY', 'NORMAL', 'HARD', 'EXPERT', 'MASTER', 'APPEND'];
 const COLORS = ['#65cfbf', '#80c9e4', '#f3c17b', '#a99aea', '#ed9fbf', '#7b8bbd'];
@@ -43,7 +43,8 @@ function loadRecords() {
 
 function isRecord(record) {
   return record && typeof record.id === 'string' && typeof record.title === 'string' &&
-    DIFFICULTIES.includes(record.difficulty) && Number.isFinite(record.score) && record.score >= 0 &&
+    DIFFICULTIES.includes(record.difficulty) &&
+    (record.score === undefined || (Number.isInteger(record.score) && record.score >= 0)) &&
     Number.isInteger(record.stars) && record.stars >= 1 && record.stars <= 5;
 }
 
@@ -52,17 +53,34 @@ function saveRecords() {
   catch (error) { console.warn('기록을 저장하지 못했습니다.', error); alert('브라우저 저장 공간에 기록을 저장하지 못했습니다.'); }
 }
 
-function ratingFor(score) { return Math.min(score / 10000, 100); }
+const JUDGMENTS = ['perfect', 'great', 'good', 'bad', 'miss'];
+function ratingFor(record) {
+  if (!Number.isInteger(record.level) || record.level < 1 || record.level > 50 ||
+    !record.judgments || JUDGMENTS.some(key => !Number.isInteger(record.judgments[key]) || record.judgments[key] < 0)) return null;
+  const { perfect, great, good, bad, miss } = record.judgments;
+  const total = perfect + great + good + bad + miss;
+  if (!total) return null;
+  const accuracy = (perfect + great * 0.7 + good * 0.4 + bad * 0.2) / total;
+  return record.level * accuracy ** 2 + (perfect === total ? 0.5 : 0);
+}
+function bestRecords() {
+  const best = new Map();
+  records.forEach(record => {
+    const rating = ratingFor(record);
+    if (rating === null) return;
+    const key = `${record.title.trim().toLocaleLowerCase()}\u0000${record.difficulty}`;
+    if (!best.has(key) || rating > ratingFor(best.get(key))) best.set(key, record);
+  });
+  return [...best.values()].sort((a, b) => ratingFor(b) - ratingFor(a));
+}
 function currentRating() {
-  if (!records.length) return 0;
-  const top = records.map(record => ratingFor(record.score)).sort((a, b) => b - a).slice(0, 10);
-  return top.reduce((sum, rating) => sum + rating, 0) / top.length;
+  const top = bestRecords().slice(0, 10);
+  return top.length ? top.reduce((sum, record) => sum + ratingFor(record), 0) / top.length : null;
 }
 
 function renderSummary() {
   const rating = currentRating();
-  $('#rating-value').textContent = rating.toFixed(1);
-  $('#rating-progress').style.width = `${rating}%`;
+  $('#rating-value').textContent = rating === null ? '—' : rating.toFixed(2);
   $('#song-count').innerHTML = `${records.length}<span>곡</span>`;
   $('#record-heading-count').textContent = records.length;
   const average = records.length ? records.reduce((sum, r) => sum + r.stars, 0) / records.length : 0;
@@ -85,17 +103,17 @@ function makeAlbum(index) {
 function renderTopRecords() {
   const container = $('#top-records');
   container.replaceChildren();
-  const top = [...records].sort((a, b) => b.score - a.score).slice(0, 4);
+  const top = bestRecords().slice(0, 4);
   if (!top.length) {
-    container.append(createElement('div', 'empty-state', '기록을 추가하면 상위 곡이 여기에 나타납니다.'));
+    container.append(createElement('div', 'empty-state', '곡 레벨과 판정을 기록하면 상위 곡이 여기에 나타납니다.'));
     return;
   }
   top.forEach((record, index) => {
     const row = createElement('div', 'top-record-item');
     row.append(createElement('span', 'rank', String(index + 1)), makeAlbum(index));
     const title = createElement('div', 'record-title');
-    title.append(createElement('strong', '', record.title), createElement('small', '', record.difficulty));
-    row.append(title, createElement('span', 'top-score', numberFormat.format(record.score)));
+    title.append(createElement('strong', '', record.title), createElement('small', '', `${record.difficulty} · Lv.${record.level}`));
+    row.append(title, createElement('span', 'top-score', ratingFor(record).toFixed(2)));
     container.append(row);
   });
 }
@@ -137,7 +155,8 @@ function renderRecords() {
     const info = createElement('div', 'record-info');
     info.append(createElement('strong', '', record.title), createElement('p', '', record.note || '남긴 메모가 없어요.'));
     const score = createElement('div', 'record-score');
-    score.append(createElement('strong', '', numberFormat.format(record.score)), createElement('span', '', '★'.repeat(record.stars) + '☆'.repeat(5 - record.stars)));
+    const rating = ratingFor(record);
+    score.append(createElement('strong', '', rating === null ? '판정 미입력' : `레이팅 ${rating.toFixed(2)}`), createElement('span', '', '★'.repeat(record.stars) + '☆'.repeat(5 - record.stars)));
     const actions = createElement('div', 'record-actions');
     const edit = createElement('button', 'icon-button', '✎'); edit.type = 'button'; edit.title = '기록 수정'; edit.setAttribute('aria-label', `${record.title} 수정`);
     edit.addEventListener('click', () => openDialog(record));
@@ -166,6 +185,8 @@ function openDialog(record) {
   $('#dialog-title').textContent = record ? '기록 수정' : '새 기록 추가';
   $('#song-title').value = record?.title || '';
   $('#song-difficulty').value = record?.difficulty || 'EXPERT';
+  $('#song-level').value = record?.level ?? '';
+  JUDGMENTS.forEach(key => { $(`#judgment-${key}`).value = record?.judgments?.[key] ?? 0; });
   $('#song-score').value = record?.score ?? '';
   $('#song-note').value = record?.note || '';
   setStars(record?.stars || 0);
@@ -184,15 +205,20 @@ function submitRecord(event) {
   event.preventDefault();
   const title = $('#song-title').value.trim();
   const scoreText = $('#song-score').value.trim();
-  const score = Number(scoreText);
+  const score = scoreText ? Number(scoreText) : undefined;
+  const level = Number($('#song-level').value);
+  const judgments = Object.fromEntries(JUDGMENTS.map(key => [key, Number($(`#judgment-${key}`).value)]));
   let error = '';
   if (!title) error = '곡 제목을 입력해 주세요.';
-  else if (!scoreText || !Number.isInteger(score) || score < 0 || score > 99999999) error = '원점수를 0~99,999,999 사이의 정수로 입력해 주세요.';
+  else if (!Number.isInteger(level) || level < 1 || level > 50) error = '곡 레벨을 1~50 사이의 정수로 입력해 주세요.';
+  else if (JUDGMENTS.some(key => $(`#judgment-${key}`).value.trim() === '' || !Number.isSafeInteger(judgments[key]) || judgments[key] < 0)) error = '각 판정 개수를 0 이상의 정수로 입력해 주세요.';
+  else if (!JUDGMENTS.some(key => judgments[key] > 0)) error = '판정 개수 중 하나 이상을 입력해 주세요.';
+  else if (scoreText && (!Number.isInteger(score) || score < 0 || score > 99999999)) error = '원점수를 0~99,999,999 사이의 정수로 입력해 주세요.';
   else if (!selectedStars) error = '별점을 선택해 주세요.';
   if (error) { $('#form-error').textContent = error; $('#form-error').hidden = false; return; }
   const id = $('#record-id').value;
   const nextRecord = { id: id || crypto.randomUUID(), title, difficulty: $('#song-difficulty').value,
-    score, stars: selectedStars, note: $('#song-note').value.trim() };
+    level, judgments, ...(score === undefined ? {} : { score }), stars: selectedStars, note: $('#song-note').value.trim() };
   if (id) records = records.map(record => record.id === id ? nextRecord : record);
   else records.unshift(nextRecord);
   saveRecords(); render(); $('#record-dialog').close();
