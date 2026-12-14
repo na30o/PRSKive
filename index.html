@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f7f8fc" />
+    <title>PRSKive — 나만의 프로젝트 세카이 레이팅</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./script.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="주 메뉴">
+        <a class="brand" href="#top" aria-label="PRSKive 홈">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+          <span>PRSK<span class="brand-light">ive</span><small>MY RHYTHM ARCHIVE</small></span>
+        </a>
+        <div class="side-label">WORKSPACE</div>
+        <nav class="side-nav">
+          <a class="active" href="#dashboard"><span aria-hidden="true">▦</span> 대시보드</a>
+          <a href="#records"><span aria-hidden="true">♫</span> 플레이 기록</a>
+          <a href="#rating-guide"><span aria-hidden="true">✦</span> 레이팅 기준</a>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="sidebar-badge">✦ <span>YOUR OWN SEKAI</span></div>
+          <p>좋아하는 곡과 플레이의 순간을<br />하나씩 기록해 보세요.</p>
+        </div>
+      </aside>
+
+      <main id="top" class="main-content">
+        <header class="topbar">
+          <div class="mobile-brand">PRSK<span>ive</span></div>
+          <div class="topbar-right"><span class="status-dot"></span> 나의 플레이 아카이브 <span class="avatar">S</span></div>
+        </header>
+
+        <div class="content-wrap">
+          <section class="intro" id="dashboard">
+            <div>
+              <div class="eyebrow"><span class="sparkle">✦</span> MY RHYTHM, MY RECORD</div>
+              <h1>나만의 세카이를<br /><em>기록하는 공간.</em></h1>
+              <p>곡마다 남긴 점수와 평가로 플레이의 흐름을 살펴보세요.</p>
+            </div>
+            <button class="primary-btn" type="button" id="add-record-top"><span>＋</span> 새 기록 추가</button>
+          </section>
+
+          <section class="overview-grid" aria-label="레이팅 요약">
+            <article class="rating-card">
+              <div class="card-head"><span>MY PRSK RATING</span><span class="mini-stars">✧ ✦ ✧</span></div>
+              <div class="rating-main"><strong id="rating-value">0.0</strong><span class="rating-unit">/ 100</span></div>
+              <p>원점수 상위 10곡을 기준으로 계산한 시범 레이팅</p>
+              <div class="rating-progress"><span id="rating-progress"></span></div>
+              <div class="rating-foot"><span>다음 목표까지 차근차근</span><a href="#rating-guide">계산 기준 보기 ↗</a></div>
+              <div class="rating-deco deco-one"></div><div class="rating-deco deco-two"></div>
+            </article>
+            <div class="stat-stack">
+              <article class="stat-card"><div class="stat-icon mint">♫</div><div><span>기록한 곡</span><strong id="song-count">0<span>곡</span></strong></div><span class="stat-arrow">↗</span></article>
+              <article class="stat-card"><div class="stat-icon violet">★</div><div><span>평균 별점</span><strong id="star-average">0.0<span>/ 5</span></strong></div><span class="stat-arrow">↗</span></article>
+            </div>
+          </section>
+
+          <section class="lower-grid">
+            <article class="panel trend-panel">
+              <div class="panel-heading"><div><span class="section-kicker">HIGHLIGHT</span><h2>나의 상위 기록</h2></div><span class="heading-decoration">✦</span></div>
+              <div id="top-records" class="top-records"></div>
+            </article>
+            <article class="panel distribution-panel">
+              <div class="panel-heading"><div><span class="section-kicker">OVERVIEW</span><h2>난이도별 기록</h2></div><span class="heading-decoration mint-text">◈</span></div>
+              <div id="difficulty-chart" class="difficulty-chart"></div>
+              <p class="chart-note">내가 남긴 기록의 난이도 분포예요.</p>
+            </article>
+          </section>
+
+          <section class="records-section" id="records">
+            <div class="section-header"><div><span class="section-kicker">MY COLLECTION</span><h2>플레이 기록 <span id="record-heading-count">0</span></h2><p>점수와 그날의 감상을 함께 남겨 보세요.</p></div><button class="secondary-btn" type="button" id="add-record-section">＋ 기록 추가</button></div>
+            <div class="records-toolbar"><label class="search-box"><span aria-hidden="true">⌕</span><input id="search-input" type="search" placeholder="곡 제목 검색" aria-label="곡 제목 검색" /></label><label class="filter-label">난이도 <select id="difficulty-filter"><option value="all">전체</option><option value="EASY">EASY</option><option value="NORMAL">NORMAL</option><option value="HARD">HARD</option><option value="EXPERT">EXPERT</option><option value="MASTER">MASTER</option><option value="APPEND">APPEND</option></select></label></div>
+            <div id="records-list" class="records-list"></div>
+          </section>
+
+          <section class="guide-panel" id="rating-guide"><div class="guide-icon">?</div><div><span class="section-kicker">RATING GUIDE</span><h2>레이팅은 어떻게 계산하나요?</h2><p>이 페이지의 <strong>시범 레이팅</strong>은 각 곡의 원점수를 1,000,000점 기준으로 0~100으로 환산한 뒤, 상위 10곡의 평균을 냅니다. 1,000,000점 이상은 100으로 표시합니다. 별점과 메모는 개인 평가로 저장되며 레이팅 계산에는 포함되지 않습니다.</p></div></section>
+          <footer>PRSKive <span>·</span> 개인 기록용 비공식 팬 페이지</footer>
+        </div>
+      </main>
+    </div>
+
+    <dialog id="record-dialog" class="record-dialog" aria-labelledby="dialog-title">
+      <form id="record-form" novalidate>
+        <div class="dialog-head"><div><span class="section-kicker">PLAY LOG</span><h2 id="dialog-title">새 기록 추가</h2></div><button class="icon-button" type="button" id="close-dialog" aria-label="닫기">×</button></div>
+        <input type="hidden" id="record-id" />
+        <label class="field">곡 제목 <input id="song-title" name="songTitle" type="text" maxlength="80" placeholder="곡 제목을 입력하세요" required /></label>
+        <div class="field-row"><label class="field">난이도 <select id="song-difficulty" name="difficulty"><option>EASY</option><option>NORMAL</option><option>HARD</option><option selected>EXPERT</option><option>MASTER</option><option>APPEND</option></select></label><label class="field">게임 원점수 <input id="song-score" name="score" type="number" inputmode="numeric" min="0" max="99999999" step="1" placeholder="예: 1023456" required /></label></div>
+        <fieldset class="star-field"><legend>나의 평가</legend><div id="star-picker" class="star-picker" role="group" aria-label="별점 선택"><button type="button" data-star="1" aria-label="1점">★</button><button type="button" data-star="2" aria-label="2점">★</button><button type="button" data-star="3" aria-label="3점">★</button><button type="button" data-star="4" aria-label="4점">★</button><button type="button" data-star="5" aria-label="5점">★</button></div><small id="star-label">별점을 선택하세요</small></fieldset>
+        <label class="field">한 줄 메모 <textarea id="song-note" name="note" maxlength="180" rows="3" placeholder="이 곡을 플레이한 기억을 남겨 보세요"></textarea></label>
+        <p id="form-error" class="form-error" role="alert" hidden></p>
+        <div class="dialog-actions"><button class="text-btn" type="button" id="cancel-dialog">취소</button><button class="primary-btn" type="submit">기록 저장</button></div>
+      </form>
+    </dialog>
+  </body>
+</html>
